@@ -28,3 +28,9 @@ Decisions made autonomously during Visual Task Factory development are recorded 
   - Model decision-weighted score: `1.0 - mean(severity)`. Sensitivity checks sweep `numeric_scale in {0.5, 1.0, 2.0}` and `distractor_penalty in {1.0, 1.5, 2.0}`.
 - **Real-model adapters**: OpenAI, Anthropic, and Google adapters use `httpx` REST calls gated strictly on `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `GOOGLE_API_KEY`/`GEMINI_API_KEY`, routed through `DiskCache`, `Budget`, exponential backoff, and strict `Answer:` parsing. Missing keys skip cleanly with no fabricated scores.
 
+## Phase 3: Editorial Design System
+
+- **Tokens & palette**: Single CSS-variable source in `frontend/src/styles/tokens.css` mapped into `frontend/tailwind.config.js`. Deep graphite `#0B0F14` / warm bone `#EDE8DF` dark-light inversion, single amber accent `#F2A33A`, semantic teal `#3FB6A8` (correct) and clay red `#D9553F` (wrong), zero violet/indigo/rainbow gradients.
+- **Restrained glassmorphism**: `.vtf-glass` / `.vtf-glass-strong` reserved for floating nav, filters, drawers, and tooltips with `prefers-reduced-transparency: reduce` and `prefers-reduced-motion: reduce` fallbacks.
+- **Typography & primitives**: `Instrument Serif` + `Inter Tight` + `JetBrains Mono` paired with 10 accessible UI primitives under `frontend/src/components/ui/`.
+

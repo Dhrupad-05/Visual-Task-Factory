@@ -1,0 +1,124 @@
+/* Visual Task Factory — Design System Tokens
+ * Palette: Graphite (#0B0F14) / Bone (#EDE8DF) | Accent: Signal Amber (#F2A33A)
+ * Semantics: Correct Teal (#3FB6A8) | Wrong Clay Red (#D9553F)
+ * Absolutely zero violet/indigo/rainbow gradients.
+ */
+
+:root,
+[data-theme="dark"] {
+  --vtf-bg: #0B0F14;
+  --vtf-bg-radial: radial-gradient(1200px 640px at 18% -10%, rgba(255, 255, 255, 0.035), transparent 65%);
+  --vtf-surface: #11161D;
+  --vtf-surface-quiet: #0E1319;
+  --vtf-surface-elevated: #171E27;
+  --vtf-ink: #EDE8DF;
+  --vtf-muted: #9AA3AF;
+
+  --vtf-accent: #F2A33A;
+  --vtf-accent-soft: rgba(242, 163, 58, 0.14);
+  --vtf-correct: #3FB6A8;
+  --vtf-correct-soft: rgba(63, 182, 168, 0.14);
+  --vtf-wrong: #D9553F;
+  --vtf-wrong-soft: rgba(217, 85, 63, 0.15);
+
+  --vtf-hairline: rgba(255, 255, 255, 0.12);
+  --vtf-hairline-subtle: rgba(255, 255, 255, 0.07);
+
+  /* Glassmorphism tokens (restrained: floating layers only) */
+  --vtf-glass-bg: rgba(255, 255, 255, 0.065);
+  --vtf-glass-bg-strong: rgba(255, 255, 255, 0.095);
+  --vtf-glass-border: rgba(255, 255, 255, 0.12);
+  --vtf-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --vtf-shadow-glass: 0 24px 56px -12px rgba(0, 0, 0, 0.62);
+  --vtf-shadow-soft: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
+  --vtf-blur-sm: 16px;
+  --vtf-blur-md: 20px;
+  --vtf-blur-lg: 24px;
+
+  /* Radii & Spacing (8px grid) */
+  --vtf-radius-sm: 14px;
+  --vtf-radius-md: 20px;
+  --vtf-radius-lg: 28px;
+
+  /* Motion */
+  --vtf-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --vtf-dur-fast: 150ms;
+  --vtf-dur-base: 220ms;
+}
+
+[data-theme="light"] {
+  --vtf-bg: #EDE8DF;
+  --vtf-bg-radial: radial-gradient(1200px 640px at 18% -10%, rgba(11, 15, 20, 0.045), transparent 65%);
+  --vtf-surface: #E4DEC9;
+  --vtf-surface-quiet: #EAE4D7;
+  --vtf-surface-elevated: #F6F2EA;
+  --vtf-ink: #0B0F14;
+  --vtf-muted: #4C5561;
+
+  --vtf-accent: #B86D0B;
+  --vtf-accent-soft: rgba(184, 109, 11, 0.13);
+  --vtf-correct: #17786E;
+  --vtf-correct-soft: rgba(23, 120, 110, 0.12);
+  --vtf-wrong: #B63824;
+  --vtf-wrong-soft: rgba(182, 56, 36, 0.12);
+
+  --vtf-hairline: rgba(11, 15, 20, 0.14);
+  --vtf-hairline-subtle: rgba(11, 15, 20, 0.08);
+
+  --vtf-glass-bg: rgba(255, 255, 255, 0.62);
+  --vtf-glass-bg-strong: rgba(255, 255, 255, 0.78);
+  --vtf-glass-border: rgba(11, 15, 20, 0.12);
+  --vtf-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --vtf-shadow-glass: 0 20px 44px -12px rgba(11, 15, 20, 0.14);
+  --vtf-shadow-soft: 0 10px 24px -10px rgba(11, 15, 20, 0.10);
+}
+
+.vtf-glass {
+  background-color: var(--vtf-glass-bg);
+  backdrop-filter: blur(var(--vtf-blur-md));
+  -webkit-backdrop-filter: blur(var(--vtf-blur-md));
+  border: 1px solid var(--vtf-glass-border);
+  box-shadow: var(--vtf-glass-highlight), var(--vtf-shadow-glass);
+}
+
+.vtf-glass-strong {
+  background-color: var(--vtf-glass-bg-strong);
+  backdrop-filter: blur(var(--vtf-blur-lg));
+  -webkit-backdrop-filter: blur(var(--vtf-blur-lg));
+  border: 1px solid var(--vtf-glass-border);
+  box-shadow: var(--vtf-glass-highlight), var(--vtf-shadow-glass);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vtf-glass,
+  .vtf-glass-strong {
+    background-color: var(--vtf-surface-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes vtf-draw-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vtf-enter {
+  animation: vtf-draw-in var(--vtf-dur-base) var(--vtf-ease-spring) both;
+}
