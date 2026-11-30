@@ -1,0 +1,63 @@
+{
+  "generated": 444,
+  "kept": 336,
+  "rejected": 0,
+  "rejection_rate": 0.0,
+  "reextraction_agreement": 1.0,
+  "models_run": 0,
+  "policies_run": 4,
+  "skill_counts": {
+    "reading": 56,
+    "comparison": 56,
+    "relational": 56,
+    "multi_step": 56,
+    "trap_detection": 56,
+    "robustness": 56
+  },
+  "difficulty_grid": {
+    "reading": {
+      "easy": 32,
+      "medium": 12,
+      "hard": 12
+    },
+    "comparison": {
+      "easy": 32,
+      "medium": 12,
+      "hard": 12
+    },
+    "relational": {
+      "easy": 32,
+      "medium": 12,
+      "hard": 12
+    },
+    "multi_step": {
+      "easy": 32,
+      "medium": 12,
+      "hard": 12
+    },
+    "trap_detection": {
+      "easy": 32,
+      "medium": 12,
+      "hard": 12
+    },
+    "robustness": {
+      "easy": 32,
+      "medium": 12,
+      "hard": 12
+    }
+  },
+  "chart_counts": {
+    "line": 84,
+    "bar": 108,
+    "scatter": 36,
+    "dual_axis": 36,
+    "stacked": 36,
+    "multi_panel": 36
+  },
+  "axis_counts": {
+    "linear": 192,
+    "log": 36,
+    "truncated": 72,
+    "dual_axis": 36
+  }
+}

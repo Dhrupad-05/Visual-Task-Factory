@@ -1,0 +1,700 @@
+{
+  "funnel": {
+    "generated": 444,
+    "kept": 336,
+    "rejected": 0,
+    "reasons": {}
+  },
+  "reextraction": {
+    "agreement": 1.0,
+    "checked": 444,
+    "errors": [
+      {
+        "task_id": "scene-700-reading",
+        "error": 0.0,
+        "tolerance": 1.49
+      },
+      {
+        "task_id": "scene-700-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-701-reading",
+        "error": 0.0,
+        "tolerance": 3.74
+      },
+      {
+        "task_id": "scene-701-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-702-reading",
+        "error": 0.0,
+        "tolerance": 0.77
+      },
+      {
+        "task_id": "scene-702-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-703-reading",
+        "error": 0.0,
+        "tolerance": 22.21
+      },
+      {
+        "task_id": "scene-703-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-704-reading",
+        "error": 0.0,
+        "tolerance": 2.26
+      },
+      {
+        "task_id": "scene-704-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-705-reading",
+        "error": 0.0,
+        "tolerance": 0.76
+      },
+      {
+        "task_id": "scene-705-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-706-reading",
+        "error": 0.0,
+        "tolerance": 2.28
+      },
+      {
+        "task_id": "scene-706-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-707-reading",
+        "error": 0.0,
+        "tolerance": 0.7
+      },
+      {
+        "task_id": "scene-707-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-708-reading",
+        "error": 0.0,
+        "tolerance": 1.61
+      },
+      {
+        "task_id": "scene-708-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-709-reading",
+        "error": 0.0,
+        "tolerance": 28.59
+      },
+      {
+        "task_id": "scene-709-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-710-reading",
+        "error": 0.0,
+        "tolerance": 3.35
+      },
+      {
+        "task_id": "scene-710-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-711-reading",
+        "error": 0.0,
+        "tolerance": 0.66
+      },
+      {
+        "task_id": "scene-711-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-712-reading",
+        "error": 0.0,
+        "tolerance": 0.59
+      },
+      {
+        "task_id": "scene-712-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-713-reading",
+        "error": 0.0,
+        "tolerance": 1.62
+      },
+      {
+        "task_id": "scene-713-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-714-reading",
+        "error": 0.0,
+        "tolerance": 3.62
+      },
+      {
+        "task_id": "scene-714-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-715-reading",
+        "error": 0.0,
+        "tolerance": 32.62
+      },
+      {
+        "task_id": "scene-715-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-716-reading",
+        "error": 0.0,
+        "tolerance": 2.59
+      },
+      {
+        "task_id": "scene-716-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-717-reading",
+        "error": 0.0,
+        "tolerance": 0.7
+      },
+      {
+        "task_id": "scene-717-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-718-reading",
+        "error": 0.0,
+        "tolerance": 1.7
+      },
+      {
+        "task_id": "scene-718-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-719-reading",
+        "error": 0.0,
+        "tolerance": 3.15
+      },
+      {
+        "task_id": "scene-719-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-720-reading",
+        "error": 0.0,
+        "tolerance": 0.82
+      },
+      {
+        "task_id": "scene-720-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-721-reading",
+        "error": 0.0,
+        "tolerance": 30.85
+      },
+      {
+        "task_id": "scene-721-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-722-reading",
+        "error": 0.0,
+        "tolerance": 3.49
+      },
+      {
+        "task_id": "scene-722-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-723-reading",
+        "error": 0.0,
+        "tolerance": 0.77
+      },
+      {
+        "task_id": "scene-723-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-724-reading",
+        "error": 0.0,
+        "tolerance": 2.38
+      },
+      {
+        "task_id": "scene-724-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-725-reading",
+        "error": 0.0,
+        "tolerance": 0.67
+      },
+      {
+        "task_id": "scene-725-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-726-reading",
+        "error": 0.0,
+        "tolerance": 1.45
+      },
+      {
+        "task_id": "scene-726-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-727-reading",
+        "error": 0.0,
+        "tolerance": 31.33
+      },
+      {
+        "task_id": "scene-727-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-728-reading",
+        "error": 0.0,
+        "tolerance": 3.33
+      },
+      {
+        "task_id": "scene-728-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-729-reading",
+        "error": 0.0,
+        "tolerance": 0.67
+      },
+      {
+        "task_id": "scene-729-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-730-reading",
+        "error": 0.0,
+        "tolerance": 0.72
+      },
+      {
+        "task_id": "scene-730-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-731-reading",
+        "error": 0.0,
+        "tolerance": 1.73
+      },
+      {
+        "task_id": "scene-731-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-732-reading",
+        "error": 0.0,
+        "tolerance": 2.77
+      },
+      {
+        "task_id": "scene-732-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-733-reading",
+        "error": 0.0,
+        "tolerance": 30.38
+      },
+      {
+        "task_id": "scene-733-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-734-reading",
+        "error": 0.0,
+        "tolerance": 3.42
+      },
+      {
+        "task_id": "scene-734-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-735-reading",
+        "error": 0.0,
+        "tolerance": 0.7
+      },
+      {
+        "task_id": "scene-735-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-736-reading",
+        "error": 0.0,
+        "tolerance": 1.61
+      },
+      {
+        "task_id": "scene-736-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-737-reading",
+        "error": 0.0,
+        "tolerance": 2.84
+      },
+      {
+        "task_id": "scene-737-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-738-reading",
+        "error": 0.0,
+        "tolerance": 0.84
+      },
+      {
+        "task_id": "scene-738-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-739-reading",
+        "error": 0.0,
+        "tolerance": 32.68
+      },
+      {
+        "task_id": "scene-739-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-740-reading",
+        "error": 0.0,
+        "tolerance": 4.14
+      },
+      {
+        "task_id": "scene-740-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-741-reading",
+        "error": 0.0,
+        "tolerance": 0.72
+      },
+      {
+        "task_id": "scene-741-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-742-reading",
+        "error": 0.0,
+        "tolerance": 3.64
+      },
+      {
+        "task_id": "scene-742-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-743-reading",
+        "error": 0.0,
+        "tolerance": 0.81
+      },
+      {
+        "task_id": "scene-743-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-744-reading",
+        "error": 0.0,
+        "tolerance": 1.61
+      },
+      {
+        "task_id": "scene-744-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-745-reading",
+        "error": 0.0,
+        "tolerance": 32.46
+      },
+      {
+        "task_id": "scene-745-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-746-reading",
+        "error": 0.0,
+        "tolerance": 3.65
+      },
+      {
+        "task_id": "scene-746-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-747-reading",
+        "error": 0.0,
+        "tolerance": 0.77
+      },
+      {
+        "task_id": "scene-747-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-748-reading",
+        "error": 0.0,
+        "tolerance": 0.72
+      },
+      {
+        "task_id": "scene-748-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-749-reading",
+        "error": 0.0,
+        "tolerance": 1.71
+      },
+      {
+        "task_id": "scene-749-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-750-reading",
+        "error": 0.0,
+        "tolerance": 2.84
+      },
+      {
+        "task_id": "scene-750-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-751-reading",
+        "error": 0.0,
+        "tolerance": 27.09
+      },
+      {
+        "task_id": "scene-751-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-752-reading",
+        "error": 0.0,
+        "tolerance": 4.01
+      },
+      {
+        "task_id": "scene-752-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "scene-753-reading",
+        "error": 0.0,
+        "tolerance": 0.69
+      },
+      {
+        "task_id": "scene-753-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "pair-1-base-reading",
+        "error": 0.0,
+        "tolerance": 1.41
+      },
+      {
+        "task_id": "pair-1-base-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "pair-1-variant-reading",
+        "error": 0.0,
+        "tolerance": 1.41
+      },
+      {
+        "task_id": "pair-1-variant-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "pair-2-base-reading",
+        "error": 0.0,
+        "tolerance": 1.29
+      },
+      {
+        "task_id": "pair-2-base-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "pair-2-variant-reading",
+        "error": 0.0,
+        "tolerance": 1.1
+      },
+      {
+        "task_id": "pair-2-variant-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "pair-3-base-reading",
+        "error": 0.0,
+        "tolerance": 1.57
+      },
+      {
+        "task_id": "pair-3-base-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      },
+      {
+        "task_id": "pair-3-variant-reading",
+        "error": 0.0,
+        "tolerance": 1.57
+      },
+      {
+        "task_id": "pair-3-variant-multi_step",
+        "error": 0.0,
+        "tolerance": 1.5
+      }
+    ]
+  },
+  "text_only_baseline": {
+    "comparison": {
+      "total": 56,
+      "accuracy": 0.2321,
+      "chance": 0.3784
+    },
+    "multi_step": {
+      "total": 56,
+      "accuracy": 0.0,
+      "chance": 0.0
+    },
+    "reading": {
+      "total": 56,
+      "accuracy": 0.0,
+      "chance": 0.0
+    },
+    "relational": {
+      "total": 56,
+      "accuracy": 0.3929,
+      "chance": 0.3784
+    },
+    "robustness": {
+      "total": 56,
+      "accuracy": 0.8036,
+      "chance": 0.5
+    },
+    "trap_detection": {
+      "total": 56,
+      "accuracy": 0.5714,
+      "chance": 0.5
+    }
+  },
+  "golden_fixtures": [
+    {
+      "name": "ambiguous_bars",
+      "expected_passed": false,
+      "expected_reason": "ambiguous_choice",
+      "actual_passed": false,
+      "actual_reason": "ambiguous_choice",
+      "passed": true
+    },
+    {
+      "name": "clipped_label",
+      "expected_passed": false,
+      "expected_reason": "box_out_of_canvas",
+      "actual_passed": false,
+      "actual_reason": "box_out_of_canvas",
+      "passed": true
+    },
+    {
+      "name": "occluded_series",
+      "expected_passed": false,
+      "expected_reason": "occluded_element",
+      "actual_passed": false,
+      "actual_reason": "occluded_element",
+      "passed": true
+    },
+    {
+      "name": "wrong_reference",
+      "expected_passed": false,
+      "expected_reason": "reference_mismatch",
+      "actual_passed": false,
+      "actual_reason": "reference_mismatch",
+      "passed": true
+    },
+    {
+      "name": "text_answerable",
+      "expected_passed": false,
+      "expected_reason": "text_answerable",
+      "actual_passed": false,
+      "actual_reason": "text_answerable",
+      "passed": true
+    },
+    {
+      "name": "good_task",
+      "expected_passed": true,
+      "expected_reason": null,
+      "actual_passed": true,
+      "actual_reason": null,
+      "passed": true
+    }
+  ],
+  "duplicates": {
+    "checked": 444,
+    "duplicates_found": 0
+  }
+}

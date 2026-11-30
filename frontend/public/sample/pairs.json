@@ -1,0 +1,1296 @@
+{
+  "summary": {
+    "oracle": {
+      "axis_type": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "baseline": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "color_similarity": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "dual_axis": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "font_size": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      }
+    },
+    "pixel_reader": {
+      "axis_type": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "baseline": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "color_similarity": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "dual_axis": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "font_size": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      }
+    },
+    "linear_misreader": {
+      "axis_type": {
+        "pairs": 2,
+        "flip_rate": 1.0,
+        "accuracy_delta": -1.0
+      },
+      "baseline": {
+        "pairs": 2,
+        "flip_rate": 1.0,
+        "accuracy_delta": -1.0
+      },
+      "color_similarity": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "dual_axis": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "font_size": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      }
+    },
+    "chance": {
+      "axis_type": {
+        "pairs": 2,
+        "flip_rate": 0.5,
+        "accuracy_delta": -0.5
+      },
+      "baseline": {
+        "pairs": 2,
+        "flip_rate": 0.5,
+        "accuracy_delta": 0.5
+      },
+      "color_similarity": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "dual_axis": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      },
+      "font_size": {
+        "pairs": 2,
+        "flip_rate": 0.0,
+        "accuracy_delta": 0.0
+      }
+    }
+  },
+  "items": [
+    {
+      "pair_id": "pair-1",
+      "factor_changed": "axis_type",
+      "base_task": {
+        "task_id": "pair-1-base-reading",
+        "image_path": "..\\data\\images\\pair-1-base.png",
+        "scene_id": "pair-1-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q1?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 36.05,
+        "tolerance": 1.41,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 0
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 13.06,
+          "off_by_tick": 40.74
+        },
+        "pair_id": "pair-1",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-1-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-1-variant-reading",
+        "image_path": "..\\data\\images\\pair-1-variant.png",
+        "scene_id": "pair-1-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q1?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 36.05,
+        "tolerance": 1.41,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 0
+        },
+        "validation": {
+          "distractor_candidates": 3,
+          "distractor_retained": 3,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "log_read_as_linear": 74.88,
+          "wrong_series": 13.06,
+          "off_by_tick": 40.74
+        },
+        "pair_id": "pair-1",
+        "variant_of": "pair-1-base",
+        "factor_changed": "axis_type",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-1-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 36.05,
+          "variant_answer": 36.05
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 36.05,
+          "variant_answer": 36.05
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": false,
+          "base_answer": 36.05,
+          "variant_answer": 74.88
+        },
+        "chance": {
+          "base_correct": true,
+          "variant_correct": false,
+          "base_answer": 35.76,
+          "variant_answer": 39.74
+        }
+      }
+    },
+    {
+      "pair_id": "pair-2",
+      "factor_changed": "baseline",
+      "base_task": {
+        "task_id": "pair-2-base-multi_step",
+        "image_path": "..\\data\\images\\pair-2-base.png",
+        "scene_id": "pair-2-base",
+        "skill": "multi_step",
+        "subskill": "percent_change",
+        "question": "By what percent did Series 1 change from Q1 to Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 121.24,
+        "tolerance": 1.5,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "first_point": 0,
+          "last_point": 3
+        },
+        "validation": {
+          "distractor_candidates": 1,
+          "distractor_retained": 1,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": -42.01
+        },
+        "pair_id": "pair-2",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "percent_change",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-2-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-2-variant-multi_step",
+        "image_path": "..\\data\\images\\pair-2-variant.png",
+        "scene_id": "pair-2-variant",
+        "skill": "multi_step",
+        "subskill": "percent_change",
+        "question": "By what percent did Series 1 change from Q1 to Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 121.24,
+        "tolerance": 1.5,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "first_point": 0,
+          "last_point": 3
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "truncated_baseline_ignored": 507.56,
+          "wrong_series": -42.01
+        },
+        "pair_id": "pair-2",
+        "variant_of": "pair-2-base",
+        "factor_changed": "baseline",
+        "severity_params": {
+          "trap_type": "percent_change",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-2-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 121.24,
+          "variant_answer": 121.24
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 121.24,
+          "variant_answer": 121.24
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": false,
+          "base_answer": 121.24,
+          "variant_answer": 507.56
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 10.62,
+          "variant_answer": 9.71
+        }
+      }
+    },
+    {
+      "pair_id": "pair-3",
+      "factor_changed": "color_similarity",
+      "base_task": {
+        "task_id": "pair-3-base-reading",
+        "image_path": "..\\data\\images\\pair-3-base.png",
+        "scene_id": "pair-3-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q3?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 85.92,
+        "tolerance": 1.57,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 2
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 78.69,
+          "off_by_tick": 91.16
+        },
+        "pair_id": "pair-3",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-3-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-3-variant-reading",
+        "image_path": "..\\data\\images\\pair-3-variant.png",
+        "scene_id": "pair-3-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q3?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 85.92,
+        "tolerance": 1.57,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 2
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 78.69,
+          "off_by_tick": 91.16
+        },
+        "pair_id": "pair-3",
+        "variant_of": "pair-3-base",
+        "factor_changed": "color_similarity",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-3-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 85.92,
+          "variant_answer": 85.92
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 85.92,
+          "variant_answer": 85.92
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 85.92,
+          "variant_answer": 85.92
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 57.88,
+          "variant_answer": 58.22
+        }
+      }
+    },
+    {
+      "pair_id": "pair-4",
+      "factor_changed": "dual_axis",
+      "base_task": {
+        "task_id": "pair-4-base-reading",
+        "image_path": "..\\data\\images\\pair-4-base.png",
+        "scene_id": "pair-4-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 94.07,
+        "tolerance": 1.72,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 3
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 15.65,
+          "off_by_tick": 99.81
+        },
+        "pair_id": "pair-4",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-4-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-4-variant-reading",
+        "image_path": "..\\data\\images\\pair-4-variant.png",
+        "scene_id": "pair-4-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 94.07,
+        "tolerance": 1.72,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 3
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 15.65,
+          "off_by_tick": 99.81
+        },
+        "pair_id": "pair-4",
+        "variant_of": "pair-4-base",
+        "factor_changed": "dual_axis",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-4-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 94.07,
+          "variant_answer": 94.07
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 94.07,
+          "variant_answer": 94.07
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 94.07,
+          "variant_answer": 94.07
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 14.26,
+          "variant_answer": 78.84
+        }
+      }
+    },
+    {
+      "pair_id": "pair-5",
+      "factor_changed": "font_size",
+      "base_task": {
+        "task_id": "pair-5-base-reading",
+        "image_path": "..\\data\\images\\pair-5-base.png",
+        "scene_id": "pair-5-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q1?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 21.06,
+        "tolerance": 1.64,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 0
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 78.31,
+          "off_by_tick": 26.51
+        },
+        "pair_id": "pair-5",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-5-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-5-variant-reading",
+        "image_path": "..\\data\\images\\pair-5-variant.png",
+        "scene_id": "pair-5-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q1?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 21.06,
+        "tolerance": 1.64,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 0
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 78.31,
+          "off_by_tick": 26.51
+        },
+        "pair_id": "pair-5",
+        "variant_of": "pair-5-base",
+        "factor_changed": "font_size",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-5-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 21.06,
+          "variant_answer": 21.06
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 21.06,
+          "variant_answer": 21.06
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 21.06,
+          "variant_answer": 21.06
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 71.4,
+          "variant_answer": 74.3
+        }
+      }
+    },
+    {
+      "pair_id": "pair-6",
+      "factor_changed": "axis_type",
+      "base_task": {
+        "task_id": "pair-6-base-reading",
+        "image_path": "..\\data\\images\\pair-6-base.png",
+        "scene_id": "pair-6-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q2?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 31.74,
+        "tolerance": 1.67,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 1
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 1,
+          "distractor_collisions": 1,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "off_by_tick": 37.32
+        },
+        "pair_id": "pair-6",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-6-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-6-variant-reading",
+        "image_path": "..\\data\\images\\pair-6-variant.png",
+        "scene_id": "pair-6-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q2?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 31.74,
+        "tolerance": 1.67,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 1
+        },
+        "validation": {
+          "distractor_candidates": 3,
+          "distractor_retained": 2,
+          "distractor_collisions": 1,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "log_read_as_linear": 82.69,
+          "off_by_tick": 37.32
+        },
+        "pair_id": "pair-6",
+        "variant_of": "pair-6-base",
+        "factor_changed": "axis_type",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-6-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 31.74,
+          "variant_answer": 31.74
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 31.74,
+          "variant_answer": 31.74
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": false,
+          "base_answer": 31.74,
+          "variant_answer": 82.69
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 76.93,
+          "variant_answer": 37.31
+        }
+      }
+    },
+    {
+      "pair_id": "pair-7",
+      "factor_changed": "baseline",
+      "base_task": {
+        "task_id": "pair-7-base-multi_step",
+        "image_path": "..\\data\\images\\pair-7-base.png",
+        "scene_id": "pair-7-base",
+        "skill": "multi_step",
+        "subskill": "percent_change",
+        "question": "By what percent did Series 1 change from Q1 to Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 32.68,
+        "tolerance": 1.5,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "first_point": 0,
+          "last_point": 3
+        },
+        "validation": {
+          "distractor_candidates": 1,
+          "distractor_retained": 1,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": -57.4
+        },
+        "pair_id": "pair-7",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "percent_change",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-7-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-7-variant-multi_step",
+        "image_path": "..\\data\\images\\pair-7-variant.png",
+        "scene_id": "pair-7-variant",
+        "skill": "multi_step",
+        "subskill": "percent_change",
+        "question": "By what percent did Series 1 change from Q1 to Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 32.68,
+        "tolerance": 1.5,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "first_point": 0,
+          "last_point": 3
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "truncated_baseline_ignored": 138.62,
+          "wrong_series": -57.4
+        },
+        "pair_id": "pair-7",
+        "variant_of": "pair-7-base",
+        "factor_changed": "baseline",
+        "severity_params": {
+          "trap_type": "percent_change",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-7-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 32.68,
+          "variant_answer": 32.68
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 32.68,
+          "variant_answer": 32.68
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": false,
+          "base_answer": 32.68,
+          "variant_answer": 138.62
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": true,
+          "base_answer": 71.22,
+          "variant_answer": 32.04
+        }
+      }
+    },
+    {
+      "pair_id": "pair-8",
+      "factor_changed": "color_similarity",
+      "base_task": {
+        "task_id": "pair-8-base-reading",
+        "image_path": "..\\data\\images\\pair-8-base.png",
+        "scene_id": "pair-8-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 92.83,
+        "tolerance": 1.7,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 3
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 62.75,
+          "off_by_tick": 98.49
+        },
+        "pair_id": "pair-8",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-8-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-8-variant-reading",
+        "image_path": "..\\data\\images\\pair-8-variant.png",
+        "scene_id": "pair-8-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q4?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 92.83,
+        "tolerance": 1.7,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 3
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 62.75,
+          "off_by_tick": 98.49
+        },
+        "pair_id": "pair-8",
+        "variant_of": "pair-8-base",
+        "factor_changed": "color_similarity",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-8-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 92.83,
+          "variant_answer": 92.83
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 92.83,
+          "variant_answer": 92.83
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 92.83,
+          "variant_answer": 92.83
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 7.14,
+          "variant_answer": 10.6
+        }
+      }
+    },
+    {
+      "pair_id": "pair-9",
+      "factor_changed": "dual_axis",
+      "base_task": {
+        "task_id": "pair-9-base-reading",
+        "image_path": "..\\data\\images\\pair-9-base.png",
+        "scene_id": "pair-9-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q1?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 73.73,
+        "tolerance": 1.71,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 0
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 47.16,
+          "off_by_tick": 79.43
+        },
+        "pair_id": "pair-9",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-9-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-9-variant-reading",
+        "image_path": "..\\data\\images\\pair-9-variant.png",
+        "scene_id": "pair-9-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 1 at Q1?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 73.73,
+        "tolerance": 1.71,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "line",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 0,
+          "point_index": 0
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 47.16,
+          "off_by_tick": 79.43
+        },
+        "pair_id": "pair-9",
+        "variant_of": "pair-9-base",
+        "factor_changed": "dual_axis",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-9-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 73.73,
+          "variant_answer": 73.73
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 73.73,
+          "variant_answer": 73.73
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 73.73,
+          "variant_answer": 73.73
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 92.1,
+          "variant_answer": 88.92
+        }
+      }
+    },
+    {
+      "pair_id": "pair-10",
+      "factor_changed": "font_size",
+      "base_task": {
+        "task_id": "pair-10-base-reading",
+        "image_path": "..\\data\\images\\pair-10-base.png",
+        "scene_id": "pair-10-base",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q2?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 91.63,
+        "tolerance": 1.71,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 1
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 82.35,
+          "off_by_tick": 97.33
+        },
+        "pair_id": "pair-10",
+        "variant_of": null,
+        "factor_changed": null,
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-10-base.png"
+      },
+      "variant_task": {
+        "task_id": "pair-10-variant-reading",
+        "image_path": "..\\data\\images\\pair-10-variant.png",
+        "scene_id": "pair-10-variant",
+        "skill": "reading",
+        "subskill": "exact_value",
+        "question": "What is the value of Series 2 at Q2?",
+        "answer_type": "numeric",
+        "choices": null,
+        "reference_answer": 91.63,
+        "tolerance": 1.71,
+        "difficulty": {
+          "series_count": 2,
+          "color_similarity": "distinct",
+          "clutter": "none",
+          "resolution": "high",
+          "noise": "none",
+          "chart_type": "bar",
+          "axis_type": "linear",
+          "level": "easy",
+          "panel_index": 0,
+          "series_index": 1,
+          "point_index": 1
+        },
+        "validation": {
+          "distractor_candidates": 2,
+          "distractor_retained": 2,
+          "distractor_collisions": 0,
+          "passed": true,
+          "reason": null
+        },
+        "distractors": {
+          "wrong_series": 82.35,
+          "off_by_tick": 97.33
+        },
+        "pair_id": "pair-10",
+        "variant_of": "pair-10-base",
+        "factor_changed": "font_size",
+        "severity_params": {
+          "trap_type": "exact_value",
+          "scale": 1.0
+        },
+        "image_url": "/api/images/pair-10-variant.png"
+      },
+      "outcomes": {
+        "oracle": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 91.63,
+          "variant_answer": 91.63
+        },
+        "pixel_reader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 91.63,
+          "variant_answer": 91.63
+        },
+        "linear_misreader": {
+          "base_correct": true,
+          "variant_correct": true,
+          "base_answer": 91.63,
+          "variant_answer": 91.63
+        },
+        "chance": {
+          "base_correct": false,
+          "variant_correct": false,
+          "base_answer": 95.98,
+          "variant_answer": 6.15
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "funnel": {
+    "generated": 6,
+    "kept": 6,
+    "rejected": 0,
+    "reasons": {}
+  },
+  "reextraction": {
+    "agreement": 1.0,
+    "errors": []
+  },
+  "text_only_baseline": {},
+  "golden_fixtures": [],
+  "duplicates": {
+    "checked": 6,
+    "duplicates_found": 0
+  }
+}
