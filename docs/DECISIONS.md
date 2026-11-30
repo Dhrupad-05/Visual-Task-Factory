@@ -39,3 +39,9 @@ Decisions made autonomously during Visual Task Factory development are recorded 
 - **9 pages wired through `apiClient`**: Overview, Task Explorer (with exact SVG pixel-box overlay & spec-field derivation highlight), Live Scorer (5-task cached script, tolerance-band SVG number line, API + client fallback), Results (Skill × Evaluator heatmap with Wilson CI tooltips, knob degradation curves, break-points, explicit `reference policy` badges + honest empty state for frontier models), Failure Lab, Minimal Pairs (with interactive range slider compare), Decision Impact, Validation (with localStorage-backed human spot-check tool & CSV export), and About/Method.
 - **Playwright smoke gate**: `scripts/playwright_smoke.py` verifies all 9 pages, 360px mobile layout, Task Explorer drawer, Live Scorer right-vs-wrong separation, zero console/page errors, and exports screenshots to `docs/screenshots/`.
 
+## Phase 5: Demo, Findings, README, and Clean-Clone Release
+
+- **Automated `docs/FINDINGS.md`**: `vtf.report.generate_findings_markdown` generates tables, the headline finding, and the claims-to-verify table directly from `data/*.json`, keeping `models=[]` honest until real API keys are provided.
+- **Zero-backend offline demo**: `frontend/public/sample/` mirrors the built dataset + PNGs so `frontend` works both behind `make demo` (`api.py` on `:8001`) and as a standalone static site.
+- **Clean-clone verification**: Verified by cloning `HEAD` into a fresh temporary directory and executing the README test/build commands end-to-end before tagging `v1.0`.
+

@@ -6,7 +6,7 @@ import typer
 from vtf import __version__
 from vtf.demo import run_demo
 from vtf.pipeline import bench_policies, build_dataset, export_web
-from vtf.report import build_report
+from vtf.report import build_report, generate_findings_markdown
 
 app = typer.Typer(help="Visual Task Factory CLI")
 
@@ -92,6 +92,17 @@ def report(output_dir: Path = typer.Option(Path("report"), exists=False)) -> Non
     result = build_report(output_dir)
     typer.echo(f"report: {result.html_path}")
     typer.echo(f"findings: {result.findings_path}")
+
+
+@app.command()
+def findings(
+    data_dir: Path = typer.Option(Path("../data"), exists=False),
+    output: Path = typer.Option(Path("../docs/FINDINGS.md"), exists=False),
+) -> None:
+    """Generate docs/FINDINGS.md directly from exported JSON artifacts."""
+
+    written = generate_findings_markdown(data_dir, output)
+    typer.echo(f"findings: {written}")
 
 
 @app.command()

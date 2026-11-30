@@ -1,10 +1,11 @@
 from pathlib import Path
+import json
 
 from typer.testing import CliRunner
 
 from vtf.cli import app
 from vtf.demo import run_demo
-from vtf.report import build_report
+from vtf.report import build_report, generate_findings_markdown
 
 
 def test_report_writes_static_html_and_findings(tmp_path: Path) -> None:
@@ -39,3 +40,30 @@ def test_cli_report_and_demo_commands(tmp_path: Path) -> None:
     assert demo.exit_code == 0, demo.stdout
     assert (tmp_path / "report" / "report.html").exists()
     assert (tmp_path / "demo" / "demo.jsonl").exists()
+
+
+def test_generate_findings_markdown_from_artifacts(tmp_path: Path) -> None:
+    (tmp_path / "summary.json").write_text(
+        json.dumps({"generated": 12, "kept": 10, "rejected": 2, "rejection_rate": 2 / 12, "reextraction_agreement": 1.0}),
+        encoding="utf-8",
+    )
+    (tmp_path / "validation.json").write_text(
+        json.dumps({"duplicates": {"duplicates_found": 0}, "text_only_baseline": {"reading": {"total": 2, "accuracy": 0.0, "chance": 0.0}}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "results.json").write_text(
+        json.dumps({"models": [], "policies": [{"name": "oracle", "kind": "policy", "accuracy": 1.0, "ci_low": 0.7, "ci_high": 1.0, "severity_weighted_accuracy": 1.0, "format_failures": 0}]}),
+        encoding="utf-8",
+    )
+    (tmp_path / "failures.json").write_text(
+        json.dumps({"collision_rate": 0.05, "by_model": {"linear_misreader": {"kind": "policy", "wrong_total": 4, "explained_count": 3, "explained_rate": 0.75, "counts": {"log_read_as_linear": 3}}}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "pairs.json").write_text(json.dumps({"summary": {}}), encoding="utf-8")
+
+    out = generate_findings_markdown(tmp_path, tmp_path / "FINDINGS.md")
+    text = out.read_text(encoding="utf-8")
+    assert "No real frontier models have been evaluated yet" in text
+    assert "10" in text
+    assert "Claims to Verify" in text
+    assert "log_read_as_linear=3" in text
