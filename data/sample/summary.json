@@ -1,0 +1,22 @@
+{
+  "generated": 6,
+  "kept": 6,
+  "rejected": 0,
+  "rejection_rate": 0.0,
+  "reextraction_agreement": 1.0,
+  "models_run": 0,
+  "policies_run": 0,
+  "skill_counts": {
+    "reading": 3,
+    "comparison": 3
+  },
+  "difficulty_grid": {},
+  "chart_counts": {
+    "bar": 2,
+    "line": 2,
+    "scatter": 2
+  },
+  "axis_counts": {
+    "linear": 6
+  }
+}

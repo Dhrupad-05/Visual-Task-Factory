@@ -1,0 +1,8 @@
+{
+  "policies": [],
+  "models": [],
+  "skill_model_matrix": [],
+  "degradation_curves": {},
+  "breakpoints": {},
+  "note": "Sample offline bundle; run make build-data and make bench for full policy/model metrics."
+}
