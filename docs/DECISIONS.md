@@ -15,3 +15,16 @@ Decisions made autonomously during Visual Task Factory development are recorded 
 - **Windows `make` note**: GNU `make` is not installed in the host Windows PATH; `Makefile` provides standard targets (`setup`, `test`, `build-data`, `bench`, `api`, `web`, `demo`) for POSIX/WSL/Git-Make environments, and all underlying commands run identically via PowerShell/Python.
 - **Default API port `8001`**: Port `8000` is occupied on the development host, so `Makefile` and `frontend/vite.config.ts` default to `API_PORT=8001` (configurable via `VTF_API_PORT`).
 
+## Phase 2: Backend Validity, Variation, and Evaluation
+
+- **Layout fix (`box_out_of_canvas`)**: Matplotlib's default `AutoLocator` emits ticks outside `ylim`, and in-plot `axis.legend()` overlapped data marks or clipped at smaller resolutions (`480x360`). Using `layout="constrained"` with `figure.legend(loc="outside upper center", ...)` and filtering tick boxes to visible ticks inside axis limits drops layout rejections well below 25% without weakening `validate_evidence`.
+- **Chart families (`dual_axis`, `stacked`, `multi_panel`)**: All three families are implemented in `scene/generator.py` and `render/charts.py` with dedicated misconceptions (`dual_axis_confusion`, `stacked_cumulative_confusion`, `wrong_panel`) and pixel-grounded re-extraction in `validate/pixel.py`.
+- **Monotone difficulty knobs**: Five documented knobs (`series_count`: `2 -> 3 -> 4`; `color_similarity`: `distinct -> medium -> high`; `clutter`: `none -> low -> high`; `resolution`: `high (800x600) -> medium (640x480) -> low (480x360)`; `noise`: `none -> light -> heavy`) are stored per scene and per task for degradation curves and break-points (first level with accuracy `< 0.50`).
+- **Severity formula**:
+  - Correct prediction: `severity = 0.0`
+  - Numeric wrong prediction: `severity = min(1.0, numeric_scale * |pred - truth| / |truth|)` (or `1.0` when `truth == 0`)
+  - Non-numeric wrong prediction matching a stored misconception distractor: `severity = distractor_penalty` (default `1.5`)
+  - Other wrong or unparseable prediction: `severity = 1.0`
+  - Model decision-weighted score: `1.0 - mean(severity)`. Sensitivity checks sweep `numeric_scale in {0.5, 1.0, 2.0}` and `distractor_penalty in {1.0, 1.5, 2.0}`.
+- **Real-model adapters**: OpenAI, Anthropic, and Google adapters use `httpx` REST calls gated strictly on `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `GOOGLE_API_KEY`/`GEMINI_API_KEY`, routed through `DiskCache`, `Budget`, exponential backoff, and strict `Answer:` parsing. Missing keys skip cleanly with no fabricated scores.
+

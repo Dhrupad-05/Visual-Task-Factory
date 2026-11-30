@@ -1,8 +1,1135 @@
 {
-  "policies": [],
+  "policies": [
+    {
+      "name": "oracle",
+      "kind": "policy",
+      "accuracy": 1.0,
+      "ci_low": 0.9887,
+      "ci_high": 1.0,
+      "severity_weighted_accuracy": 1.0,
+      "format_failures": 0,
+      "total": 336,
+      "correct": 336,
+      "by_skill": {
+        "reading": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "comparison": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "relational": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "multi_step": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "trap_detection": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "robustness": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        }
+      },
+      "breakpoints": {
+        "series_count": null,
+        "color_similarity": null,
+        "clutter": null,
+        "resolution": null,
+        "noise": null
+      }
+    },
+    {
+      "name": "pixel_reader",
+      "kind": "policy",
+      "accuracy": 0.9048,
+      "ci_low": 0.8686,
+      "ci_high": 0.9317,
+      "severity_weighted_accuracy": 0.8982,
+      "format_failures": 11,
+      "total": 336,
+      "correct": 304,
+      "by_skill": {
+        "reading": {
+          "correct": 52,
+          "total": 56,
+          "accuracy": 0.9286,
+          "ci_low": 0.8302,
+          "ci_high": 0.9719
+        },
+        "comparison": {
+          "correct": 50,
+          "total": 56,
+          "accuracy": 0.8929,
+          "ci_low": 0.7853,
+          "ci_high": 0.95
+        },
+        "relational": {
+          "correct": 50,
+          "total": 56,
+          "accuracy": 0.8929,
+          "ci_low": 0.7853,
+          "ci_high": 0.95
+        },
+        "multi_step": {
+          "correct": 51,
+          "total": 56,
+          "accuracy": 0.9107,
+          "ci_low": 0.8074,
+          "ci_high": 0.9613
+        },
+        "trap_detection": {
+          "correct": 50,
+          "total": 56,
+          "accuracy": 0.8929,
+          "ci_low": 0.7853,
+          "ci_high": 0.95
+        },
+        "robustness": {
+          "correct": 51,
+          "total": 56,
+          "accuracy": 0.9107,
+          "ci_low": 0.8074,
+          "ci_high": 0.9613
+        }
+      },
+      "breakpoints": {
+        "series_count": null,
+        "color_similarity": null,
+        "clutter": null,
+        "resolution": null,
+        "noise": "heavy"
+      }
+    },
+    {
+      "name": "linear_misreader",
+      "kind": "policy",
+      "accuracy": 0.7649,
+      "ci_low": 0.7167,
+      "ci_high": 0.8071,
+      "severity_weighted_accuracy": 0.772,
+      "format_failures": 0,
+      "total": 336,
+      "correct": 257,
+      "by_skill": {
+        "reading": {
+          "correct": 36,
+          "total": 56,
+          "accuracy": 0.6429,
+          "ci_low": 0.5119,
+          "ci_high": 0.7554
+        },
+        "comparison": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "relational": {
+          "correct": 56,
+          "total": 56,
+          "accuracy": 1.0,
+          "ci_low": 0.9358,
+          "ci_high": 1.0
+        },
+        "multi_step": {
+          "correct": 32,
+          "total": 56,
+          "accuracy": 0.5714,
+          "ci_low": 0.4414,
+          "ci_high": 0.6923
+        },
+        "trap_detection": {
+          "correct": 32,
+          "total": 56,
+          "accuracy": 0.5714,
+          "ci_low": 0.4414,
+          "ci_high": 0.6923
+        },
+        "robustness": {
+          "correct": 45,
+          "total": 56,
+          "accuracy": 0.8036,
+          "ci_low": 0.6816,
+          "ci_high": 0.8866
+        }
+      },
+      "breakpoints": {
+        "series_count": null,
+        "color_similarity": null,
+        "clutter": null,
+        "resolution": null,
+        "noise": null
+      }
+    },
+    {
+      "name": "chance",
+      "kind": "policy",
+      "accuracy": 0.3185,
+      "ci_low": 0.2709,
+      "ci_high": 0.3701,
+      "severity_weighted_accuracy": 0.3357,
+      "format_failures": 0,
+      "total": 336,
+      "correct": 107,
+      "by_skill": {
+        "reading": {
+          "correct": 2,
+          "total": 56,
+          "accuracy": 0.0357,
+          "ci_low": 0.0098,
+          "ci_high": 0.1212
+        },
+        "comparison": {
+          "correct": 25,
+          "total": 56,
+          "accuracy": 0.4464,
+          "ci_low": 0.3239,
+          "ci_high": 0.5759
+        },
+        "relational": {
+          "correct": 19,
+          "total": 56,
+          "accuracy": 0.3393,
+          "ci_low": 0.2292,
+          "ci_high": 0.47
+        },
+        "multi_step": {
+          "correct": 1,
+          "total": 56,
+          "accuracy": 0.0179,
+          "ci_low": 0.0032,
+          "ci_high": 0.0945
+        },
+        "trap_detection": {
+          "correct": 26,
+          "total": 56,
+          "accuracy": 0.4643,
+          "ci_low": 0.3402,
+          "ci_high": 0.593
+        },
+        "robustness": {
+          "correct": 34,
+          "total": 56,
+          "accuracy": 0.6071,
+          "ci_low": 0.4763,
+          "ci_high": 0.7242
+        }
+      },
+      "breakpoints": {
+        "series_count": "2",
+        "color_similarity": "distinct",
+        "clutter": "none",
+        "resolution": "high",
+        "noise": "none"
+      }
+    }
+  ],
   "models": [],
-  "skill_model_matrix": [],
-  "degradation_curves": {},
-  "breakpoints": {},
-  "note": "Sample offline bundle; run make build-data and make bench for full policy/model metrics."
+  "skipped_models": [],
+  "skill_model_matrix": [
+    {
+      "name": "oracle",
+      "kind": "policy",
+      "reading": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "comparison": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "relational": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "multi_step": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "trap_detection": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "robustness": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      }
+    },
+    {
+      "name": "pixel_reader",
+      "kind": "policy",
+      "reading": {
+        "correct": 52,
+        "total": 56,
+        "accuracy": 0.9286,
+        "ci_low": 0.8302,
+        "ci_high": 0.9719
+      },
+      "comparison": {
+        "correct": 50,
+        "total": 56,
+        "accuracy": 0.8929,
+        "ci_low": 0.7853,
+        "ci_high": 0.95
+      },
+      "relational": {
+        "correct": 50,
+        "total": 56,
+        "accuracy": 0.8929,
+        "ci_low": 0.7853,
+        "ci_high": 0.95
+      },
+      "multi_step": {
+        "correct": 51,
+        "total": 56,
+        "accuracy": 0.9107,
+        "ci_low": 0.8074,
+        "ci_high": 0.9613
+      },
+      "trap_detection": {
+        "correct": 50,
+        "total": 56,
+        "accuracy": 0.8929,
+        "ci_low": 0.7853,
+        "ci_high": 0.95
+      },
+      "robustness": {
+        "correct": 51,
+        "total": 56,
+        "accuracy": 0.9107,
+        "ci_low": 0.8074,
+        "ci_high": 0.9613
+      }
+    },
+    {
+      "name": "linear_misreader",
+      "kind": "policy",
+      "reading": {
+        "correct": 36,
+        "total": 56,
+        "accuracy": 0.6429,
+        "ci_low": 0.5119,
+        "ci_high": 0.7554
+      },
+      "comparison": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "relational": {
+        "correct": 56,
+        "total": 56,
+        "accuracy": 1.0,
+        "ci_low": 0.9358,
+        "ci_high": 1.0
+      },
+      "multi_step": {
+        "correct": 32,
+        "total": 56,
+        "accuracy": 0.5714,
+        "ci_low": 0.4414,
+        "ci_high": 0.6923
+      },
+      "trap_detection": {
+        "correct": 32,
+        "total": 56,
+        "accuracy": 0.5714,
+        "ci_low": 0.4414,
+        "ci_high": 0.6923
+      },
+      "robustness": {
+        "correct": 45,
+        "total": 56,
+        "accuracy": 0.8036,
+        "ci_low": 0.6816,
+        "ci_high": 0.8866
+      }
+    },
+    {
+      "name": "chance",
+      "kind": "policy",
+      "reading": {
+        "correct": 2,
+        "total": 56,
+        "accuracy": 0.0357,
+        "ci_low": 0.0098,
+        "ci_high": 0.1212
+      },
+      "comparison": {
+        "correct": 25,
+        "total": 56,
+        "accuracy": 0.4464,
+        "ci_low": 0.3239,
+        "ci_high": 0.5759
+      },
+      "relational": {
+        "correct": 19,
+        "total": 56,
+        "accuracy": 0.3393,
+        "ci_low": 0.2292,
+        "ci_high": 0.47
+      },
+      "multi_step": {
+        "correct": 1,
+        "total": 56,
+        "accuracy": 0.0179,
+        "ci_low": 0.0032,
+        "ci_high": 0.0945
+      },
+      "trap_detection": {
+        "correct": 26,
+        "total": 56,
+        "accuracy": 0.4643,
+        "ci_low": 0.3402,
+        "ci_high": 0.593
+      },
+      "robustness": {
+        "correct": 34,
+        "total": 56,
+        "accuracy": 0.6071,
+        "ci_low": 0.4763,
+        "ci_high": 0.7242
+      }
+    }
+  ],
+  "degradation_curves": {
+    "oracle": {
+      "series_count": {
+        "2": {
+          "accuracy": 1.0,
+          "ci_low": 0.9804,
+          "ci_high": 1.0,
+          "total": 192
+        },
+        "3": {
+          "accuracy": 1.0,
+          "ci_low": 0.9493,
+          "ci_high": 1.0,
+          "total": 72
+        },
+        "4": {
+          "accuracy": 1.0,
+          "ci_low": 0.9493,
+          "ci_high": 1.0,
+          "total": 72
+        }
+      },
+      "color_similarity": {
+        "distinct": {
+          "accuracy": 1.0,
+          "ci_low": 0.9804,
+          "ci_high": 1.0,
+          "total": 192
+        },
+        "medium": {
+          "accuracy": 1.0,
+          "ci_low": 0.9493,
+          "ci_high": 1.0,
+          "total": 72
+        },
+        "high": {
+          "accuracy": 1.0,
+          "ci_low": 0.9493,
+          "ci_high": 1.0,
+          "total": 72
+        }
+      },
+      "clutter": {
+        "none": {
+          "accuracy": 1.0,
+          "ci_low": 0.9791,
+          "ci_high": 1.0,
+          "total": 180
+        },
+        "low": {
+          "accuracy": 1.0,
+          "ci_low": 0.9531,
+          "ci_high": 1.0,
+          "total": 78
+        },
+        "high": {
+          "accuracy": 1.0,
+          "ci_low": 0.9531,
+          "ci_high": 1.0,
+          "total": 78
+        }
+      },
+      "resolution": {
+        "high": {
+          "accuracy": 1.0,
+          "ci_low": 0.981,
+          "ci_high": 1.0,
+          "total": 198
+        },
+        "medium": {
+          "accuracy": 1.0,
+          "ci_low": 0.9398,
+          "ci_high": 1.0,
+          "total": 60
+        },
+        "low": {
+          "accuracy": 1.0,
+          "ci_low": 0.9531,
+          "ci_high": 1.0,
+          "total": 78
+        }
+      },
+      "noise": {
+        "none": {
+          "accuracy": 1.0,
+          "ci_low": 0.981,
+          "ci_high": 1.0,
+          "total": 198
+        },
+        "light": {
+          "accuracy": 1.0,
+          "ci_low": 0.9531,
+          "ci_high": 1.0,
+          "total": 78
+        },
+        "heavy": {
+          "accuracy": 1.0,
+          "ci_low": 0.9398,
+          "ci_high": 1.0,
+          "total": 60
+        }
+      }
+    },
+    "pixel_reader": {
+      "series_count": {
+        "2": {
+          "accuracy": 0.974,
+          "ci_low": 0.9405,
+          "ci_high": 0.9888,
+          "total": 192
+        },
+        "3": {
+          "accuracy": 0.9444,
+          "ci_low": 0.8657,
+          "ci_high": 0.9782,
+          "total": 72
+        },
+        "4": {
+          "accuracy": 0.6806,
+          "ci_low": 0.5661,
+          "ci_high": 0.7767,
+          "total": 72
+        }
+      },
+      "color_similarity": {
+        "distinct": {
+          "accuracy": 1.0,
+          "ci_low": 0.9804,
+          "ci_high": 1.0,
+          "total": 192
+        },
+        "medium": {
+          "accuracy": 1.0,
+          "ci_low": 0.9493,
+          "ci_high": 1.0,
+          "total": 72
+        },
+        "high": {
+          "accuracy": 0.5556,
+          "ci_low": 0.4409,
+          "ci_high": 0.6646,
+          "total": 72
+        }
+      },
+      "clutter": {
+        "none": {
+          "accuracy": 1.0,
+          "ci_low": 0.9791,
+          "ci_high": 1.0,
+          "total": 180
+        },
+        "low": {
+          "accuracy": 0.9487,
+          "ci_low": 0.8754,
+          "ci_high": 0.9799,
+          "total": 78
+        },
+        "high": {
+          "accuracy": 0.641,
+          "ci_low": 0.5303,
+          "ci_high": 0.7385,
+          "total": 78
+        }
+      },
+      "resolution": {
+        "high": {
+          "accuracy": 0.9848,
+          "ci_low": 0.9564,
+          "ci_high": 0.9948,
+          "total": 198
+        },
+        "medium": {
+          "accuracy": 1.0,
+          "ci_low": 0.9398,
+          "ci_high": 1.0,
+          "total": 60
+        },
+        "low": {
+          "accuracy": 0.6282,
+          "ci_low": 0.5173,
+          "ci_high": 0.7271,
+          "total": 78
+        }
+      },
+      "noise": {
+        "none": {
+          "accuracy": 1.0,
+          "ci_low": 0.981,
+          "ci_high": 1.0,
+          "total": 198
+        },
+        "light": {
+          "accuracy": 1.0,
+          "ci_low": 0.9531,
+          "ci_high": 1.0,
+          "total": 78
+        },
+        "heavy": {
+          "accuracy": 0.4667,
+          "ci_low": 0.3463,
+          "ci_high": 0.5911,
+          "total": 60
+        }
+      }
+    },
+    "linear_misreader": {
+      "series_count": {
+        "2": {
+          "accuracy": 0.8281,
+          "ci_low": 0.7685,
+          "ci_high": 0.8749,
+          "total": 192
+        },
+        "3": {
+          "accuracy": 0.7222,
+          "ci_low": 0.6095,
+          "ci_high": 0.8124,
+          "total": 72
+        },
+        "4": {
+          "accuracy": 0.6389,
+          "ci_low": 0.5235,
+          "ci_high": 0.7402,
+          "total": 72
+        }
+      },
+      "color_similarity": {
+        "distinct": {
+          "accuracy": 0.7969,
+          "ci_low": 0.7344,
+          "ci_high": 0.8477,
+          "total": 192
+        },
+        "medium": {
+          "accuracy": 0.7222,
+          "ci_low": 0.6095,
+          "ci_high": 0.8124,
+          "total": 72
+        },
+        "high": {
+          "accuracy": 0.7222,
+          "ci_low": 0.6095,
+          "ci_high": 0.8124,
+          "total": 72
+        }
+      },
+      "clutter": {
+        "none": {
+          "accuracy": 0.8167,
+          "ci_low": 0.7537,
+          "ci_high": 0.8664,
+          "total": 180
+        },
+        "low": {
+          "accuracy": 0.7051,
+          "ci_low": 0.5962,
+          "ci_high": 0.7948,
+          "total": 78
+        },
+        "high": {
+          "accuracy": 0.7051,
+          "ci_low": 0.5962,
+          "ci_high": 0.7948,
+          "total": 78
+        }
+      },
+      "resolution": {
+        "high": {
+          "accuracy": 0.803,
+          "ci_low": 0.7421,
+          "ci_high": 0.8524,
+          "total": 198
+        },
+        "medium": {
+          "accuracy": 0.6667,
+          "ci_low": 0.5406,
+          "ci_high": 0.7727,
+          "total": 60
+        },
+        "low": {
+          "accuracy": 0.7436,
+          "ci_low": 0.6369,
+          "ci_high": 0.8274,
+          "total": 78
+        }
+      },
+      "noise": {
+        "none": {
+          "accuracy": 0.8081,
+          "ci_low": 0.7476,
+          "ci_high": 0.8569,
+          "total": 198
+        },
+        "light": {
+          "accuracy": 0.7179,
+          "ci_low": 0.6097,
+          "ci_high": 0.8057,
+          "total": 78
+        },
+        "heavy": {
+          "accuracy": 0.6833,
+          "ci_low": 0.5577,
+          "ci_high": 0.7869,
+          "total": 60
+        }
+      }
+    },
+    "chance": {
+      "series_count": {
+        "2": {
+          "accuracy": 0.3594,
+          "ci_low": 0.2949,
+          "ci_high": 0.4294,
+          "total": 192
+        },
+        "3": {
+          "accuracy": 0.2917,
+          "ci_low": 0.1994,
+          "ci_high": 0.4051,
+          "total": 72
+        },
+        "4": {
+          "accuracy": 0.2361,
+          "ci_low": 0.153,
+          "ci_high": 0.346,
+          "total": 72
+        }
+      },
+      "color_similarity": {
+        "distinct": {
+          "accuracy": 0.3385,
+          "ci_low": 0.2754,
+          "ci_high": 0.4081,
+          "total": 192
+        },
+        "medium": {
+          "accuracy": 0.2778,
+          "ci_low": 0.1876,
+          "ci_high": 0.3905,
+          "total": 72
+        },
+        "high": {
+          "accuracy": 0.3056,
+          "ci_low": 0.2113,
+          "ci_high": 0.4195,
+          "total": 72
+        }
+      },
+      "clutter": {
+        "none": {
+          "accuracy": 0.3556,
+          "ci_low": 0.2893,
+          "ci_high": 0.4278,
+          "total": 180
+        },
+        "low": {
+          "accuracy": 0.3077,
+          "ci_low": 0.2163,
+          "ci_high": 0.4171,
+          "total": 78
+        },
+        "high": {
+          "accuracy": 0.2436,
+          "ci_low": 0.1619,
+          "ci_high": 0.3494,
+          "total": 78
+        }
+      },
+      "resolution": {
+        "high": {
+          "accuracy": 0.3535,
+          "ci_low": 0.2903,
+          "ci_high": 0.4223,
+          "total": 198
+        },
+        "medium": {
+          "accuracy": 0.2833,
+          "ci_low": 0.1851,
+          "ci_high": 0.4077,
+          "total": 60
+        },
+        "low": {
+          "accuracy": 0.2564,
+          "ci_low": 0.1726,
+          "ci_high": 0.3631,
+          "total": 78
+        }
+      },
+      "noise": {
+        "none": {
+          "accuracy": 0.3434,
+          "ci_low": 0.2808,
+          "ci_high": 0.412,
+          "total": 198
+        },
+        "light": {
+          "accuracy": 0.3077,
+          "ci_low": 0.2163,
+          "ci_high": 0.4171,
+          "total": 78
+        },
+        "heavy": {
+          "accuracy": 0.25,
+          "ci_low": 0.1578,
+          "ci_high": 0.3723,
+          "total": 60
+        }
+      }
+    }
+  },
+  "breakpoints": {
+    "oracle": {
+      "series_count": null,
+      "color_similarity": null,
+      "clutter": null,
+      "resolution": null,
+      "noise": null
+    },
+    "pixel_reader": {
+      "series_count": null,
+      "color_similarity": null,
+      "clutter": null,
+      "resolution": null,
+      "noise": "heavy"
+    },
+    "linear_misreader": {
+      "series_count": null,
+      "color_similarity": null,
+      "clutter": null,
+      "resolution": null,
+      "noise": null
+    },
+    "chance": {
+      "series_count": "2",
+      "color_similarity": "distinct",
+      "clutter": "none",
+      "resolution": "high",
+      "noise": "none"
+    }
+  },
+  "severity_sensitivity": [
+    {
+      "numeric_scale": 0.5,
+      "distractor_penalty": 1.0,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.9193
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.7963
+        },
+        {
+          "name": "chance",
+          "score": 0.4678
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 0.5,
+      "distractor_penalty": 1.5,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.9015
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.7963
+        },
+        {
+          "name": "chance",
+          "score": 0.3993
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 0.5,
+      "distractor_penalty": 2.0,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.8836
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.7963
+        },
+        {
+          "name": "chance",
+          "score": 0.3309
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 1.0,
+      "distractor_penalty": 1.0,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.916
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.772
+        },
+        {
+          "name": "chance",
+          "score": 0.4041
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 1.0,
+      "distractor_penalty": 1.5,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.8982
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.772
+        },
+        {
+          "name": "chance",
+          "score": 0.3357
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 1.0,
+      "distractor_penalty": 2.0,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.8803
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.772
+        },
+        {
+          "name": "chance",
+          "score": 0.2672
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 2.0,
+      "distractor_penalty": 1.0,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.9132
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.7666
+        },
+        {
+          "name": "chance",
+          "score": 0.3641
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 2.0,
+      "distractor_penalty": 1.5,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.8954
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.7666
+        },
+        {
+          "name": "chance",
+          "score": 0.2956
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    },
+    {
+      "numeric_scale": 2.0,
+      "distractor_penalty": 2.0,
+      "ranking": [
+        {
+          "name": "oracle",
+          "score": 1.0
+        },
+        {
+          "name": "pixel_reader",
+          "score": 0.8775
+        },
+        {
+          "name": "linear_misreader",
+          "score": 0.7666
+        },
+        {
+          "name": "chance",
+          "score": 0.2272
+        }
+      ],
+      "order": [
+        "oracle",
+        "pixel_reader",
+        "linear_misreader",
+        "chance"
+      ]
+    }
+  ],
+  "note": "No real model API keys configured; showing deterministic reference policies (kind='policy') only."
 }

@@ -70,7 +70,7 @@ def answer_percent_change(
     last = answer_reading(scene, series_index=series_index, point_index=last_point, panel_index=panel_index)
     if first == 0:
         raise ValueError("percent change is undefined when the starting value is zero")
-    return (last - first) / abs(first) * 100
+    return round((last - first) / abs(first) * 100, 2)
 
 
 def answer_truncated(scene: SceneSpec, *, panel_index: int = 0) -> bool:
@@ -82,8 +82,7 @@ def answer_truncated(scene: SceneSpec, *, panel_index: int = 0) -> bool:
 def answer_exaggerates_change(scene: SceneSpec, *, panel_index: int = 0) -> bool:
     """Return whether the chart's axis makes bar changes visually exaggerated."""
 
-    panel = scene.panels[panel_index]
-    return scene.chart_type == "bar" and answer_truncated(scene, panel_index=panel_index)
+    return scene.chart_type in {"bar", "multi_panel"} and answer_truncated(scene, panel_index=panel_index)
 
 
 def misconception_log_read_as_linear(
@@ -95,7 +94,35 @@ def misconception_log_read_as_linear(
     if panel.axes.y_type != "log":
         raise ValueError("log_read_as_linear only applies to log axes")
     value = answer_reading(scene, series_index=series_index, point_index=point_index, panel_index=panel_index)
-    log_min = math.log10(panel.axes.y_min)
+    effective_y_min = panel.axes.y_min if panel.axes.y_min > 0 else 1.0
+    log_min = math.log10(effective_y_min)
     log_max = math.log10(panel.axes.y_max)
     fraction = (math.log10(value) - log_min) / (log_max - log_min)
-    return panel.axes.y_min + fraction * (panel.axes.y_max - panel.axes.y_min)
+    return round(effective_y_min + fraction * (panel.axes.y_max - effective_y_min), 2)
+
+
+def misconception_dual_axis_confusion(
+    scene: SceneSpec, *, series_index: int, point_index: int, panel_index: int = 0
+) -> float:
+    """Read a right-axis series against the left-axis scale (or vice versa)."""
+
+    panel = scene.panels[panel_index]
+    axes = panel.axes
+    if not axes.dual_axis or axes.right_y_min is None or axes.right_y_max is None:
+        raise ValueError("dual_axis_confusion requires dual_axis bounds")
+    series = panel.series[series_index]
+    value = series.values[point_index]
+    if series.axis == "right":
+        frac = (value - axes.right_y_min) / (axes.right_y_max - axes.right_y_min)
+        return round(axes.y_min + frac * (axes.y_max - axes.y_min), 2)
+    frac = (value - axes.y_min) / (axes.y_max - axes.y_min)
+    return round(axes.right_y_min + frac * (axes.right_y_max - axes.right_y_min), 2)
+
+
+def misconception_stacked_cumulative(
+    scene: SceneSpec, *, series_index: int, point_index: int, panel_index: int = 0
+) -> float:
+    """Read the cumulative top of a stacked bar instead of the segment height."""
+
+    panel = scene.panels[panel_index]
+    return round(sum(panel.series[idx].values[point_index] for idx in range(series_index + 1)), 2)

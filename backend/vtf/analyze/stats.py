@@ -1,9 +1,10 @@
-"""Accuracy estimates and difficulty degradation summaries."""
+"""Accuracy estimates, Wilson confidence intervals, degradation curves, and break-points."""
 
 from dataclasses import dataclass
 import math
 
 from vtf.eval.scorer import ScoreResult
+from vtf.scene.generator import DIFFICULTY_KNOB_LEVELS
 from vtf.schemas import Task
 
 
@@ -51,4 +52,18 @@ def accuracy_by_knob(
         if knob not in task.difficulty:
             raise KeyError(f"task {task.task_id} lacks difficulty knob {knob}")
         grouped.setdefault(str(task.difficulty[knob]), []).append(score)
-    return {level: _summary(group) for level, group in sorted(grouped.items())}
+    order = [str(item) for item in DIFFICULTY_KNOB_LEVELS.get(knob, ())]
+    ordered_keys = [k for k in order if k in grouped] + [k for k in sorted(grouped) if k not in order]
+    return {level: _summary(grouped[level]) for level in ordered_keys}
+
+
+def compute_breakpoint(
+    tasks: list[Task], scores: list[ScoreResult], *, knob: str, threshold: float = 0.5
+) -> str | None:
+    """Return the first monotone knob level where accuracy drops strictly below ``threshold``."""
+
+    curve = accuracy_by_knob(tasks, scores, knob=knob)
+    for level, summary in curve.items():
+        if summary.accuracy < threshold:
+            return level
+    return None

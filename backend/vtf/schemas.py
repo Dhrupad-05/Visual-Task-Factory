@@ -15,6 +15,9 @@ class AxisSpec(BaseModel):
     y_max: float
     truncated: bool = False
     dual_axis: bool = False
+    right_y_type: Literal["linear", "log"] = "linear"
+    right_y_min: float | None = None
+    right_y_max: float | None = None
 
     @model_validator(mode="after")
     def validate_range(self) -> "AxisSpec":
@@ -22,6 +25,11 @@ class AxisSpec(BaseModel):
             raise ValueError("y_max must be greater than y_min")
         if self.y_type == "log" and self.y_min <= 0:
             raise ValueError("log axes require a positive y_min")
+        if self.right_y_min is not None and self.right_y_max is not None:
+            if self.right_y_max <= self.right_y_min:
+                raise ValueError("right_y_max must be greater than right_y_min")
+            if self.right_y_type == "log" and self.right_y_min <= 0:
+                raise ValueError("log right axis requires positive right_y_min")
         return self
 
 
@@ -43,6 +51,7 @@ class PanelSpec(BaseModel):
     x_labels: list[str] = Field(default_factory=list)
     legend_labels: list[str] = Field(default_factory=list)
     annotations: list[str] = Field(default_factory=list)
+    title: str | None = None
 
 
 class StyleSpec(BaseModel):
@@ -63,7 +72,7 @@ class SceneSpec(BaseModel):
 
     id: str = Field(min_length=1)
     seed: int
-    chart_type: Literal["bar", "line", "scatter"]
+    chart_type: Literal["bar", "line", "scatter", "dual_axis", "stacked", "multi_panel"]
     panels: list[PanelSpec] = Field(min_length=1)
     style: StyleSpec = Field(default_factory=StyleSpec)
     knobs: dict[str, Any] = Field(default_factory=dict)

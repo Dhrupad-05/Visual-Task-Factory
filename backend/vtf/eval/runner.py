@@ -1,10 +1,10 @@
-"""Async, cached, budgeted evaluation runner."""
+"""Async, cached, budgeted evaluation runner with exponential backoff."""
 
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 
-from vtf.eval.adapters import ModelAdapter
+from vtf.eval.adapters import ModelAdapter, format_prompt
 from vtf.eval.budget import Budget
 from vtf.eval.cache import DiskCache
 from vtf.eval.scorer import ScoreResult, score_task
@@ -29,7 +29,7 @@ class EvaluationRun:
 
 
 class EvaluationRunner:
-    """Run one adapter with retries, caching, concurrency, and hard budget limits."""
+    """Run one adapter with retries, backoff, caching, concurrency, and hard budget limits."""
 
     def __init__(
         self,
@@ -41,6 +41,8 @@ class EvaluationRunner:
         max_concurrency: int = 1,
         retries: int = 2,
         cost_per_call_usd: float = 0.0,
+        base_backoff_s: float = 0.05,
+        require_answer_prefix: bool = False,
     ) -> None:
         if max_concurrency < 1 or retries < 0:
             raise ValueError("max_concurrency must be positive and retries non-negative")
@@ -51,11 +53,13 @@ class EvaluationRunner:
         self.semaphore = asyncio.Semaphore(max_concurrency)
         self.retries = retries
         self.cost_per_call_usd = cost_per_call_usd
+        self.base_backoff_s = base_backoff_s
+        self.require_answer_prefix = require_answer_prefix
 
     async def evaluate_one(self, image_path: Path, question: str) -> EvaluationResponse:
         """Evaluate one image/prompt, using cache before reserving budget."""
 
-        prompt = f"Answer: <value>\nQuestion: {question}"
+        prompt = format_prompt(question)
         cached = self.cache.get(self.model_name, prompt, image_path)
         if cached is not None:
             return EvaluationResponse(cached, True)
@@ -75,6 +79,8 @@ class EvaluationRunner:
                     last_error = error
                     if attempt == self.retries:
                         raise
+                    if self.base_backoff_s > 0:
+                        await asyncio.sleep(self.base_backoff_s * (2**attempt))
             raise RuntimeError("unreachable") from last_error
 
     async def evaluate(self, tasks: list[Task]) -> EvaluationRun:
@@ -83,7 +89,14 @@ class EvaluationRunner:
         responses = await asyncio.gather(
             *(self.evaluate_one(task.image_path, task.question) for task in tasks)
         )
-        scores = [score_task(task, response.raw_text) for task, response in zip(tasks, responses)]
+        scores = [
+            score_task(
+                task,
+                response.raw_text,
+                require_answer_prefix=self.require_answer_prefix,
+            )
+            for task, response in zip(tasks, responses)
+        ]
         return EvaluationRun(
             scores=scores,
             api_calls=sum(not response.cached for response in responses),
