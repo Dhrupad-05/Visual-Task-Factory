@@ -34,3 +34,8 @@ Decisions made autonomously during Visual Task Factory development are recorded 
 - **Restrained glassmorphism**: `.vtf-glass` / `.vtf-glass-strong` reserved for floating nav, filters, drawers, and tooltips with `prefers-reduced-transparency: reduce` and `prefers-reduced-motion: reduce` fallbacks.
 - **Typography & primitives**: `Instrument Serif` + `Inter Tight` + `JetBrains Mono` paired with 10 accessible UI primitives under `frontend/src/components/ui/`.
 
+## Phase 4: Data-Driven Frontend Pages & Visual Verification
+
+- **9 pages wired through `apiClient`**: Overview, Task Explorer (with exact SVG pixel-box overlay & spec-field derivation highlight), Live Scorer (5-task cached script, tolerance-band SVG number line, API + client fallback), Results (Skill × Evaluator heatmap with Wilson CI tooltips, knob degradation curves, break-points, explicit `reference policy` badges + honest empty state for frontier models), Failure Lab, Minimal Pairs (with interactive range slider compare), Decision Impact, Validation (with localStorage-backed human spot-check tool & CSV export), and About/Method.
+- **Playwright smoke gate**: `scripts/playwright_smoke.py` verifies all 9 pages, 360px mobile layout, Task Explorer drawer, Live Scorer right-vs-wrong separation, zero console/page errors, and exports screenshots to `docs/screenshots/`.
+

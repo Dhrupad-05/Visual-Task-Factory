@@ -4,6 +4,8 @@ import type {
   PairsResponse,
   ResultsResponse,
   ScoreResponse,
+  SpotcheckResponse,
+  SpotcheckRow,
   SummaryResponse,
   TaskFilters,
   TaskRecord,
@@ -150,6 +152,22 @@ class ApiClient {
     return this.fetchJson<ValidationResponse>("/api/validation", "/sample/validation.json");
   }
 
+  public async getSpotcheck(): Promise<SpotcheckResponse> {
+    try {
+      const response = await fetch(`${API_BASE}/api/spotcheck`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      this.sourceMode = "api";
+      return (await response.json()) as SpotcheckResponse;
+    } catch {
+      const fallback = await fetch("/sample/spotcheck.csv");
+      if (!fallback.ok) return { total: 0, items: [] };
+      this.sourceMode = "static-fallback";
+      const text = await fallback.text();
+      const items = parseCsvRows(text);
+      return { total: items.length, items };
+    }
+  }
+
   public async scoreTask(task: TaskRecord, rawText: string): Promise<ScoreResponse> {
     try {
       const response = await fetch(`${API_BASE}/api/score`, {
@@ -272,3 +290,55 @@ export function clientFallbackScore(task: TaskRecord, rawText: string): ScoreRes
 }
 
 export const apiClient = new ApiClient();
+
+function parseCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      cells.push(cur);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur);
+  return cells;
+}
+
+function parseCsvRows(csvText: string): SpotcheckRow[] {
+  const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const headers = parseCsvLine(lines[0]);
+  return lines.slice(1).map((line) => {
+    const values = parseCsvLine(line);
+    const rec: Record<string, string> = {};
+    headers.forEach((h, idx) => {
+      rec[h] = values[idx] ?? "";
+    });
+    const filename = (rec.image_path ?? "").split("/").pop() ?? "";
+    return {
+      task_id: rec.task_id ?? "",
+      scene_id: rec.scene_id ?? "",
+      image_path: rec.image_path ?? "",
+      image_url: filename ? `/api/images/${filename}` : "",
+      skill: rec.skill ?? "",
+      difficulty_level: rec.difficulty_level ?? "",
+      chart_type: rec.chart_type ?? "",
+      question: rec.question ?? "",
+      reference_answer: rec.reference_answer ?? "",
+      tolerance: rec.tolerance ?? "",
+      human_agree: rec.human_agree ?? "",
+      notes: rec.notes ?? "",
+    };
+  });
+}

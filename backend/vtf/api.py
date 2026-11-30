@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -239,6 +240,19 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 "duplicates": {"checked": 0, "duplicates_found": 0},
             },
         )
+
+    @app.get("/api/spotcheck")
+    def spotcheck() -> dict[str, Any]:
+        active_dir, _ = get_dir()
+        csv_path = active_dir / "spotcheck.csv"
+        if not csv_path.exists():
+            return {"total": 0, "items": []}
+        with csv_path.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        for row in rows:
+            filename = Path(row.get("image_path", "")).name
+            row["image_url"] = f"/api/images/{filename}" if filename else ""
+        return {"total": len(rows), "items": rows}
 
     @app.post("/api/score")
     def score_live(payload: ScoreRequest) -> dict[str, Any]:

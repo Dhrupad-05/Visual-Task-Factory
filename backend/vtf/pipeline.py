@@ -729,7 +729,7 @@ def export_web(data_dir: Path, frontend_public_dir: Path) -> None:
     images_out = frontend_public_dir / "images"
     images_out.mkdir(parents=True, exist_ok=True)
 
-    for fname in ("summary.json", "results.json", "pairs.json", "failures.json", "validation.json"):
+    for fname in ("summary.json", "results.json", "pairs.json", "failures.json", "validation.json", "spotcheck.csv"):
         src = data_dir / fname
         if src.exists():
             shutil.copy2(src, frontend_public_dir / fname)

@@ -136,6 +136,7 @@ def test_api_endpoints_and_filters(tmp_path: Path) -> None:
     assert client.get("/api/pairs").status_code == 200
     assert client.get("/api/failures").status_code == 200
     assert client.get("/api/validation").status_code == 200
+    assert client.get("/api/spotcheck").status_code == 200
 
     img = client.get("/api/images/scene-1.png")
     assert img.status_code == 200

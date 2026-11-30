@@ -154,6 +154,26 @@ export interface ValidationResponse {
   duplicates: { checked: number; duplicates_found: number };
 }
 
+export interface SpotcheckRow {
+  task_id: string;
+  scene_id: string;
+  image_path: string;
+  image_url: string;
+  skill: string;
+  difficulty_level: string;
+  chart_type: string;
+  question: string;
+  reference_answer: string;
+  tolerance: string;
+  human_agree: string;
+  notes: string;
+}
+
+export interface SpotcheckResponse {
+  total: number;
+  items: SpotcheckRow[];
+}
+
 export interface ScoreResponse {
   task_id: string;
   answer_type: string;
