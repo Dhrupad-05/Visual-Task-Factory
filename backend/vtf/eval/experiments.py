@@ -16,10 +16,14 @@ from pydantic import ValidationError
 
 from vtf.eval.adapters import (
     DEFAULT_COST_PER_CALL_USD,
+    GROQ_INPUT_USD_PER_MILLION_TOKENS,
+    GROQ_OUTPUT_USD_PER_MILLION_TOKENS,
     MODEL_CAPABILITIES,
     ModelAdapter,
     build_real_adapter,
     estimate_run_cost,
+    estimate_groq_call_cost_usd,
+    format_prompt,
     validate_provider_model,
 )
 from vtf.eval.budget import Budget
@@ -152,7 +156,7 @@ class ExperimentService:
                 raise ExperimentError(_redact(str(exc))) from None
             if built is None:
                 self._close(prepared)
-                key_names = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY or GEMINI_API_KEY"}
+                key_names = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY or GEMINI_API_KEY", "groq": "GROQ_API_KEY"}
                 raise ExperimentError(f"API key is not configured for {selection.provider} ({key_names[selection.provider]})")
             adapter, model, cost = built
             if model != selection.model or not (cost >= 0):
@@ -231,6 +235,18 @@ class ExperimentService:
             "requested_budget_usd": request.max_spend_usd,
             "within_budget": total <= request.max_spend_usd + 1e-12,
             "estimate_is_guaranteed": False,
+            "cost_assumptions": {
+                "groq": {
+                    "basis": "conservative token estimate",
+                    "input_usd_per_million_tokens": GROQ_INPUT_USD_PER_MILLION_TOKENS,
+                    "output_usd_per_million_tokens": GROQ_OUTPUT_USD_PER_MILLION_TOKENS,
+                    "text_token_upper_bound": "UTF-8 bytes in the submitted prompt",
+                    "image_input_tokens_per_task": 2048,
+                    "images_per_task": 1,
+                    "max_completion_tokens": 256,
+                    "actual_cost_requires_usage": True,
+                } if any(model.provider == "groq" for model in request.models) else None,
+            },
         }
 
     def _estimate_resolved(
@@ -242,25 +258,24 @@ class ExperimentService:
         cost_per_model: dict[str, float] | None = None,
     ) -> tuple[list[Any], float]:
         """Single shared estimate formula for preflight and persisted runs."""
-        named_costs = [
-            (
-                f"{model.provider}:{model.model}",
-                (cost_per_model or {}).get(
-                    f"{model.provider}:{model.model}",
-                    DEFAULT_COST_PER_CALL_USD[model.provider],
-                ),
-            )
-            for model in models
-        ]
+        named_costs = []
+        task_estimators: dict[str, Callable[[Task], float]] = {}
+        for model in models:
+            name = f"{model.provider}:{model.model}"
+            if model.provider == "groq":
+                named_costs.append((name, 0.0))
+                task_estimators[name] = lambda task: estimate_groq_call_cost_usd(format_prompt(task.question))
+            else:
+                named_costs.append((name, (cost_per_model or {}).get(name, DEFAULT_COST_PER_CALL_USD[model.provider])))
         if run_id is not None:
             estimate_cache = DiskCache(self.store.root / "run-cache" / run_id)
-            estimates = estimate_run_cost(tasks, named_costs, estimate_cache)
+            estimates = estimate_run_cost(tasks, named_costs, estimate_cache, task_cost_estimators=task_estimators)
         else:
             # This empty temporary cache cannot contain prior results and is
             # deleted after estimation; estimate_run_cost only reads it.
             with tempfile.TemporaryDirectory(prefix="vtf-estimate-") as temporary:
                 estimate_cache = DiskCache(Path(temporary))
-                estimates = estimate_run_cost(tasks, named_costs, estimate_cache)
+                estimates = estimate_run_cost(tasks, named_costs, estimate_cache, task_cost_estimators=task_estimators)
         return estimates, sum(item.estimated_usd for item in estimates)
 
     async def execute(self, run_id: str, request: ExperimentRequest) -> ExperimentRun:
@@ -291,7 +306,11 @@ class ExperimentService:
             for name, pending in model_tasks.items():
                 item = adapter_by_name[name][0]
                 cost = adapter_by_name[name][2]
-                uncached += sum(run_cache.get(name, f"Answer: <value>\nQuestion: {task.question}", task.image_path) is None for task in pending) * cost
+                uncached += sum(
+                    0.0 if run_cache.get(name, format_prompt(task.question), task.image_path) is not None else
+                    estimate_groq_call_cost_usd(format_prompt(task.question)) if item.provider == "groq" else cost
+                    for task in pending
+                )
             if uncached > remaining_budget + 1e-12:
                 raise BudgetRejected("estimated remaining spend exceeds the run's remaining budget")
             budget = Budget(max_calls=sum(len(values) for values in model_tasks.values()) * (request.max_retries + 1), max_spend_usd=remaining_budget)
@@ -302,8 +321,14 @@ class ExperimentService:
                 selected = adapter_by_name[outcome.model][0]
                 score = outcome.score
                 response = outcome.response
+                task_prompt = format_prompt(next(task.question for task in tasks if task.task_id == outcome.task_id))
                 actual_cost = None
-                estimated = 0.0 if response is not None and response.cached else adapter_by_name[outcome.model][2] * outcome.attempts
+                if selected.provider == "groq" and response is not None and not response.cached and response.input_tokens is not None and response.output_tokens is not None:
+                    actual_cost = (response.input_tokens * GROQ_INPUT_USD_PER_MILLION_TOKENS + response.output_tokens * GROQ_OUTPUT_USD_PER_MILLION_TOKENS) / 1_000_000
+                estimated = 0.0 if response is not None and response.cached else (
+                    estimate_groq_call_cost_usd(task_prompt) * outcome.attempts if selected.provider == "groq"
+                    else adapter_by_name[outcome.model][2] * outcome.attempts
+                )
                 task_result = TaskRunResult(
                     run_id=run_id,
                     task_id=outcome.task_id,
@@ -340,6 +365,7 @@ class ExperimentService:
                     budget=budget,
                     retries=request.max_retries,
                     cost_per_call_usd=cost,
+                    cost_estimator=(lambda _image, prompt: estimate_groq_call_cost_usd(prompt)) if adapter_by_name[name][0].provider == "groq" else None,
                     max_concurrency=request.max_concurrency,
                     outcome_callback=persist,
                 )

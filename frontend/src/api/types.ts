@@ -189,8 +189,9 @@ export interface ScoreResponse {
   scored_via?: "api" | "client-fallback";
 }
 
+export type ExperimentProvider = "openai" | "anthropic" | "google" | "groq";
 export interface ExperimentConfig {
-  providers: Array<{ provider: "openai" | "anthropic" | "google"; models: string[]; supports_image_input: boolean }>;
+  providers: Array<{ provider: ExperimentProvider; models: string[]; supports_image_input: boolean }>;
   request_defaults: { timeout_seconds: number; max_retries: number; max_concurrency: number };
   request_schema_limits: {
     max_models: number;
@@ -201,7 +202,7 @@ export interface ExperimentConfig {
   };
 }
 export interface ExperimentRequest {
-  models: Array<{ provider: "openai" | "anthropic" | "google"; model: string }>;
+  models: Array<{ provider: ExperimentProvider; model: string }>;
   task_selection: { mode: "all" | "ids" | "filter"; task_ids?: string[]; filters?: Record<string, string | string[]>; max_tasks?: number };
   max_spend_usd: number;
   timeout_seconds?: number;
@@ -230,6 +231,7 @@ export interface ExperimentOutcome {
 export interface ExperimentEstimate {
   selected_task_count: number; per_model: Array<{ provider: string; model: string; task_count: number; cached_hits: number; uncached_calls: number; estimated_usd: number }>;
   total_estimated_usd: number; requested_budget_usd: number; within_budget: boolean; estimate_is_guaranteed: false;
+  cost_assumptions?: { groq: null | { basis: string; input_usd_per_million_tokens: number; output_usd_per_million_tokens: number; text_token_upper_bound: string; image_input_tokens_per_task: number; images_per_task: number; max_completion_tokens: number; actual_cost_requires_usage: boolean } };
 }
 export interface ExperimentRunDetail { run: ExperimentRun; outcomes: ExperimentOutcome[] }
 export interface ExperimentRunList { total: number; limit: number; offset: number; items: ExperimentRun[] }

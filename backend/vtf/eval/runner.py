@@ -80,6 +80,7 @@ class EvaluationRunner:
         max_concurrency: int = 1,
         retries: int = 2,
         cost_per_call_usd: float = 0.0,
+        cost_estimator: Callable[[Path, str], float] | None = None,
         base_backoff_s: float = 0.1,
         max_backoff_s: float = 30.0,
         require_answer_prefix: bool = False,
@@ -97,6 +98,7 @@ class EvaluationRunner:
         self.semaphore = semaphore or asyncio.Semaphore(max_concurrency)
         self.retries = retries
         self.cost_per_call_usd = cost_per_call_usd
+        self.cost_estimator = cost_estimator
         self.base_backoff_s = base_backoff_s
         self.max_backoff_s = max_backoff_s
         self.require_answer_prefix = require_answer_prefix
@@ -130,7 +132,8 @@ class EvaluationRunner:
                 started = time.perf_counter()
                 try:
                     if self.budget is not None:
-                        self.budget.reserve(cost_usd=self.cost_per_call_usd)
+                        call_cost = self.cost_estimator(image_path, prompt) if self.cost_estimator else self.cost_per_call_usd
+                        self.budget.reserve(cost_usd=call_cost)
                     ask_structured = getattr(self.adapter, "ask_structured", None)
                     if callable(ask_structured):
                         provider_response = await asyncio.to_thread(ask_structured, image_path, prompt)

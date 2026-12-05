@@ -5,10 +5,12 @@ from __future__ import annotations
 import base64
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
+import re
 import time
-from typing import Protocol
+from typing import Callable, Protocol
 
 import httpx
 
@@ -17,6 +19,10 @@ from vtf.eval.schemas import Provider
 from vtf.schemas import Task
 
 DEFAULT_COST_PER_CALL_USD: dict[str, float] = {"openai": 0.005, "anthropic": 0.006, "google": 0.002}
+GROQ_INPUT_USD_PER_MILLION_TOKENS = 0.80
+GROQ_OUTPUT_USD_PER_MILLION_TOKENS = 4.00
+GROQ_IMAGE_INPUT_TOKENS = 2048
+GROQ_MAX_COMPLETION_TOKENS = 256
 
 # Exact allowlist: a configured key or provider-like model prefix alone does
 # not demonstrate that a model is real or accepts image input.
@@ -36,6 +42,7 @@ MODEL_CAPABILITIES: dict[str, frozenset[str]] = {
         "gemini-2.0-flash", "gemini-2.0-flash-001", "gemini-2.0-flash-lite",
         "gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-flash", "gemini-1.5-pro",
     }),
+    "groq": frozenset({"qwen/qwen3.8-27b"}),
 }
 
 
@@ -44,11 +51,50 @@ class ProviderCallError(RuntimeError):
 
     retryable = False
 
-    def __init__(self, message: str, *, provider: str, model: str, status_code: int | None = None) -> None:
-        super().__init__(message[:500])
+    def __init__(
+        self,
+        message: str,
+        *,
+        provider: str,
+        model: str,
+        status_code: int | None = None,
+        provider_code: str | None = None,
+        provider_message: str | None = None,
+    ) -> None:
         self.provider = provider
         self.model = model
         self.status_code = status_code
+        self.provider_code = _sanitize_diagnostic(provider_code, limit=120) if provider_code else None
+        self.provider_message = _sanitize_diagnostic(provider_message, limit=500) if provider_message else None
+        details = []
+        if status_code is not None:
+            details.append(f"HTTP {status_code}")
+        if self.provider_code:
+            details.append(f"{self.provider_code}")
+        if self.provider_message:
+            details.append(self.provider_message)
+        super().__init__(_sanitize_diagnostic(message, limit=500) + (f" ({'; '.join(details)})" if details else ""))
+
+
+def _sanitize_diagnostic(value: str, *, limit: int = 500, secrets: tuple[str, ...] = ()) -> str:
+    """Keep concise provider diagnostics while stripping credential material."""
+    text = value
+    text = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [REDACTED]", text)
+    text = re.sub(
+        r'''(?i)(["']?(?:authorization|x-goog-api-key|x-api-key|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|password|token|secret)["']?\s*:\s*)("[^"]*"|'[^']*'|[^,\s}]+)''',
+        r'\1"[REDACTED]"',
+        text,
+    )
+    text = re.sub(r"(?i)(x-api-key|api[_ -]?key|authorization)\s*[:=]\s*[^\s,;]+", r"\1=[REDACTED]", text)
+    text = re.sub(r"\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{12,})\b", "[REDACTED]", text)
+    text = re.sub(r"(?i)\bsecret-[A-Za-z0-9_-]{4,}\b", "[REDACTED]", text)
+    for name, secret in os.environ.items():
+        if (name.endswith("API_KEY") or name.endswith("TOKEN")) and len(secret) >= 6:
+            text = text.replace(secret, "[REDACTED]")
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, "[REDACTED]")
+    return " ".join(text.split())[:limit]
 
 
 class AuthenticationError(ProviderCallError):
@@ -74,8 +120,8 @@ class MalformedResponseError(ProviderCallError):
 class RateLimitError(ProviderCallError):
     retryable = True
 
-    def __init__(self, message: str, *, provider: str, model: str, status_code: int = 429, retry_after_s: float | None = None) -> None:
-        super().__init__(message, provider=provider, model=model, status_code=status_code)
+    def __init__(self, message: str, *, provider: str, model: str, status_code: int = 429, retry_after_s: float | None = None, provider_code: str | None = None, provider_message: str | None = None) -> None:
+        super().__init__(message, provider=provider, model=model, status_code=status_code, provider_code=provider_code, provider_message=provider_message)
         self.retry_after_s = retry_after_s
 
 
@@ -179,39 +225,116 @@ def _usage_count(usage: object, *keys: str) -> int | None:
     return None
 
 
-def _safe_provider_error(response: httpx.Response, *, provider: str, model: str) -> ProviderCallError:
+def _safe_provider_error(response: httpx.Response, *, provider: str, model: str, secrets: tuple[str, ...] = ()) -> ProviderCallError:
     status = response.status_code
-    # Raw provider bodies are never propagated; they may echo request secrets.
+    provider_code: str | None = None
+    provider_code_priority = 0
+    provider_message: str | None = None
+    parse_succeeded = False
+    parse_exception: str | None = None
+    body_bytes = response.content
+    body_length = len(body_bytes)
+    content_type = _sanitize_diagnostic(response.headers.get("Content-Type", "(missing)"), limit=80, secrets=secrets)
     try:
         body = response.json()
+        parse_succeeded = True
+        # Google REST errors normally use {"error": {"code", "message", "status"}}.
+        # Gateways may wrap that object in another error or a details list. Only
+        # inspect known diagnostic fields; never persist or return the raw body.
+        pending: list[object] = []
+        if isinstance(body, dict):
+            root_error = body.get("error")
+            pending.append(root_error if root_error is not None else body.get("details", body))
+        elif isinstance(body, list):
+            pending.append(body)
+        visited = 0
+        while pending and visited < 20:
+            current = pending.pop(0)
+            visited += 1
+            if isinstance(current, list):
+                pending.extend(current[:20])
+                continue
+            if not isinstance(current, dict):
+                if isinstance(current, str) and provider_message is None:
+                    provider_message = current
+                continue
+            status_value = current.get("status")
+            reason_value = current.get("reason")
+            code_value = current.get("code")
+            code = status_value or reason_value or code_value
+            message = current.get("message")
+            priority = 3 if isinstance(status_value, str) or isinstance(reason_value, str) else 2 if isinstance(code_value, str) else 1
+            if isinstance(code, (str, int)) and not isinstance(code, bool) and priority > provider_code_priority:
+                provider_code = str(code)
+                provider_code_priority = priority
+            if provider_message is None and isinstance(message, str):
+                provider_message = message
+            for key in ("error", "details"):
+                nested = current.get(key)
+                if isinstance(nested, (dict, list)):
+                    pending.append(nested)
         blob = json.dumps(body, ensure_ascii=True).lower()[:4000]
-    except Exception:
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
         blob = ""
+        parse_exception = type(exc).__name__
+    except Exception as exc:
+        # Keep unexpected parser failures diagnosable without preserving the
+        # exception text, which can contain response content.
+        blob = ""
+        parse_exception = type(exc).__name__
+    if provider_code:
+        provider_code = _sanitize_diagnostic(provider_code, limit=120, secrets=secrets)
+    details_recognized = bool(provider_code or provider_message)
+    excerpt = ""
+    if not parse_succeeded or not details_recognized:
+        # Sanitize before truncating so credentials that straddle an excerpt
+        # boundary cannot leak as a partial token.
+        excerpt_text = body_bytes.decode("utf-8", errors="replace")
+        excerpt = _sanitize_diagnostic(excerpt_text, limit=180, secrets=secrets)
+        if not excerpt:
+            excerpt = "(empty body)"
+    if provider_message:
+        provider_message = _sanitize_diagnostic(provider_message, limit=220, secrets=secrets)
+    elif provider_code:
+        provider_message = "provider error message unavailable"
+    elif not parse_succeeded:
+        provider_message = "provider response error details could not be parsed"
+    else:
+        provider_message = "provider response JSON error structure was not recognized"
+    parse_detail = "JSON parsed" if parse_succeeded else f"JSON parse failed ({parse_exception or 'unknown error'})"
+    response_diagnostic = f"Content-Type={content_type}; body_length={body_length}; {parse_detail}"
+    if excerpt:
+        response_diagnostic += f"; excerpt={excerpt}"
+    provider_message = _sanitize_diagnostic(f"{provider_message} [{response_diagnostic}]", limit=500, secrets=secrets)
     common = {"provider": provider, "model": model, "status_code": status}
     if status in (401, 403):
-        return AuthenticationError("provider authentication failed", **common)
+        return AuthenticationError("provider authentication failed", provider_code=provider_code, provider_message=provider_message, **common)
     if status == 404 or any(word in blob for word in ("model_not_found", "unknown model", "does not exist")):
-        return InvalidModelError("provider rejected the model identifier", **common)
+        return InvalidModelError("provider rejected the model identifier", provider_code=provider_code, provider_message=provider_message, **common)
     if any(word in blob for word in ("image", "vision", "multimodal")) and any(
         word in blob for word in ("unsupported", "not support", "cannot", "invalid")
     ):
-        return UnsupportedImageError("model or request does not support this image input", **common)
+        return UnsupportedImageError("model or request does not support this image input", provider_code=provider_code, provider_message=provider_message, **common)
     if status == 429:
         retry_after = response.headers.get("Retry-After")
         try:
             retry_after_s = min(60.0, max(0.0, float(retry_after))) if retry_after is not None else None
         except ValueError:
             retry_after_s = None
-        return RateLimitError("provider rate limit reached", retry_after_s=retry_after_s, **common)
+        return RateLimitError("provider rate limit reached", retry_after_s=retry_after_s, provider_code=provider_code, provider_message=provider_message, **common)
     if status == 408:
-        return ProviderTimeoutError("provider request timed out", **common)
+        return ProviderTimeoutError("provider request timed out", provider_code=provider_code, provider_message=provider_message, **common)
     if status in {500, 502, 503, 504}:
-        return TransientServerError("provider server error", **common)
+        return TransientServerError("provider server error", provider_code=provider_code, provider_message=provider_message, **common)
     if 400 <= status < 500:
-        return InvalidRequestError("provider rejected the request", **common)
+        return InvalidRequestError("provider rejected the request", provider_code=provider_code, provider_message=provider_message, **common)
     if status >= 500:
-        return ProviderCallError("provider request failed", **common)
-    return ProviderCallError("provider request failed", **common)
+        return ProviderCallError("provider request failed", provider_code=provider_code, provider_message=provider_message, **common)
+    # A provider code still helps when its body is missing or malformed.
+    fallback = "provider request failed"
+    if provider_code and not provider_message:
+        fallback = f"provider request failed ({provider_code})"
+    return ProviderCallError(fallback, provider_code=provider_code, provider_message=provider_message, **common)
 
 
 class _HttpAdapter:
@@ -238,7 +361,12 @@ class _HttpAdapter:
             raise TransientProviderError("provider transport error", provider=self.provider, model=self.model) from exc
         latency = max(0, round((time.perf_counter() - started) * 1000))
         if response.status_code >= 400:
-            raise _safe_provider_error(response, provider=self.provider, model=self.model)
+            sensitive = tuple(
+                value.removeprefix("Bearer ") if name.lower() == "authorization" else value
+                for name, value in headers.items()
+                if name.lower() in {"authorization", "x-api-key", "x-goog-api-key"}
+            )
+            raise _safe_provider_error(response, provider=self.provider, model=self.model, secrets=sensitive)
         try:
             data = response.json()
         except ValueError as exc:
@@ -351,6 +479,38 @@ class GoogleAdapter(_HttpAdapter):
         return self.ask_structured(image_path, prompt).text
 
 
+class GroqAdapter(_HttpAdapter):
+    """Groq OpenAI-compatible Chat Completions adapter with image support."""
+
+    provider = "groq"
+    endpoint = "https://api.groq.com/openai/v1/chat/completions"
+
+    def __init__(self, *, model: str = "qwen/qwen3.8-27b", api_key: str | None = None, transport: httpx.BaseTransport | None = None, timeout_s: float = 30.0) -> None:
+        super().__init__(model=model, api_key=api_key, env_key="GROQ_API_KEY", transport=transport, timeout_s=timeout_s)
+
+    def ask_structured(self, image_path: Path, prompt: str) -> ProviderResponse:
+        b64 = _encode_png_b64(image_path)
+        data, latency, request_id = self._post(
+            self.endpoint,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            payload={"model": self.model, "messages": [{"role": "user", "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+            ]}], "temperature": 0.0, "max_completion_tokens": GROQ_MAX_COMPLETION_TOKENS},
+        )
+        try:
+            text = data["choices"][0]["message"]["content"]  # type: ignore[index]
+            if not isinstance(text, str):
+                raise TypeError
+        except (KeyError, IndexError, TypeError):
+            raise self._malformed("Groq returned no text completion") from None
+        usage = data.get("usage")
+        return ProviderResponse(text, self.provider, self.model, _usage_count(usage, "prompt_tokens", "input_tokens"), _usage_count(usage, "completion_tokens", "output_tokens"), latency, request_id)
+
+    def ask(self, image_path: Path, prompt: str) -> str:
+        return self.ask_structured(image_path, prompt).text
+
+
 def parse_model_spec(spec: str) -> tuple[str, str]:
     """Parse provider:model or infer provider for a known model family prefix."""
 
@@ -376,11 +536,14 @@ def build_real_adapter(spec: str) -> tuple[ModelAdapter, str, float] | None:
     """Build a validated adapter when its server-side environment key exists."""
 
     provider, model = parse_model_spec(spec)
-    key_names = {"openai": ("OPENAI_API_KEY",), "anthropic": ("ANTHROPIC_API_KEY",), "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY")}
+    key_names = {"openai": ("OPENAI_API_KEY",), "anthropic": ("ANTHROPIC_API_KEY",), "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"), "groq": ("GROQ_API_KEY",)}
     if not any(os.environ.get(key) for key in key_names[provider]):
         return None
-    adapter_type = {"openai": OpenAIAdapter, "anthropic": AnthropicAdapter, "google": GoogleAdapter}[provider]
-    return adapter_type(model=model), model, DEFAULT_COST_PER_CALL_USD[provider]
+    adapter_type = {"openai": OpenAIAdapter, "anthropic": AnthropicAdapter, "google": GoogleAdapter, "groq": GroqAdapter}[provider]
+    # The experiment service uses a task-specific token-priced Groq estimate.
+    # This upper-context fallback keeps legacy CLI budgeting conservative.
+    cost = DEFAULT_COST_PER_CALL_USD[provider] if provider in DEFAULT_COST_PER_CALL_USD else groq_max_context_cost_usd()
+    return adapter_type(model=model), model, cost
 
 
 @dataclass(frozen=True)
@@ -400,10 +563,34 @@ def format_prompt(question: str) -> str:
     return f"Answer: <value>\nQuestion: {question}"
 
 
-def estimate_run_cost(tasks: list[Task], models: list[tuple[str, float]], cache: DiskCache) -> list[CostEstimate]:
+def estimate_groq_call_cost_usd(prompt: str, *, image_count: int = 1) -> float:
+    """Conservative token-price estimate; UTF-8 bytes bound text token count."""
+    text_token_bound = len(prompt.encode("utf-8"))
+    input_tokens = text_token_bound + image_count * GROQ_IMAGE_INPUT_TOKENS
+    return (input_tokens * GROQ_INPUT_USD_PER_MILLION_TOKENS + GROQ_MAX_COMPLETION_TOKENS * GROQ_OUTPUT_USD_PER_MILLION_TOKENS) / 1_000_000
+
+
+def groq_max_context_cost_usd() -> float:
+    """Upper bound for one Groq call at Qwen's documented 131,072 context."""
+    return (131_072 * GROQ_INPUT_USD_PER_MILLION_TOKENS + GROQ_MAX_COMPLETION_TOKENS * GROQ_OUTPUT_USD_PER_MILLION_TOKENS) / 1_000_000
+
+
+def estimate_run_cost(tasks: list[Task], models: list[tuple[str, float]], cache: DiskCache, *, task_cost_estimators: dict[str, Callable[[Task], float]] | None = None) -> list[CostEstimate]:
     estimates: list[CostEstimate] = []
     for model_name, cost_per_call in models:
-        hits = sum(1 for task in tasks if task.image_path.is_file() and cache.get(model_name, format_prompt(task.question), task.image_path) is not None)
-        uncached = len(tasks) - hits
-        estimates.append(CostEstimate(model_name, len(tasks), hits, uncached, cost_per_call, round(uncached * cost_per_call, 4)))
+        prompt_by_task = {task.task_id: format_prompt(task.question) for task in tasks}
+        hits = 0
+        uncached_tasks = []
+        for task in tasks:
+            cached = task.image_path.is_file() and cache.get(model_name, prompt_by_task[task.task_id], task.image_path) is not None
+            if cached:
+                hits += 1
+            else:
+                uncached_tasks.append(task)
+        estimator = (task_cost_estimators or {}).get(model_name)
+        per_task = [estimator(task) for task in uncached_tasks] if estimator else []
+        estimated = sum(per_task) if estimator else len(uncached_tasks) * cost_per_call
+        average = (estimated / len(uncached_tasks)) if estimator and uncached_tasks else cost_per_call
+        reported_estimate = math.ceil(estimated * 10_000) / 10_000 if estimator else round(estimated, 4)
+        estimates.append(CostEstimate(model_name, len(tasks), hits, len(uncached_tasks), average, reported_estimate))
     return estimates

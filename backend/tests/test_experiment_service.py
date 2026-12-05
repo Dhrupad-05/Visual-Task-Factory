@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from vtf.eval.adapters import ProviderResponse
+from vtf.eval.adapters import ProviderResponse, estimate_groq_call_cost_usd, format_prompt
 from vtf.eval.experiments import BudgetRejected, ExperimentError, ExperimentService
 from vtf.eval.schemas import ExperimentRequest
 from vtf.eval.storage import ExperimentStore
@@ -133,3 +133,26 @@ def test_recovery_skips_existing_task_model_results(tmp_path):
     assert completed.run_status == "completed"
     assert len(calls) == 1
     assert calls[0][2].name == "t1.png"
+
+
+def test_groq_run_uses_task_estimate_and_records_actual_token_cost(tmp_path):
+    _dataset(tmp_path, count=1)
+    calls = []
+    service = ExperimentService(
+        data_dir=tmp_path,
+        store=ExperimentStore(tmp_path / "groq-runs"),
+        adapter_factory=lambda _spec: (FakeAdapter("groq", "qwen/qwen3.8-27b", calls=calls), "qwen/qwen3.8-27b", 0.0),
+    )
+    request = _request(models=[{"provider": "groq", "model": "qwen/qwen3.8-27b"}])
+    estimate = service.estimate(request)
+    run = service.create_run(request)
+    expected_estimate = estimate_groq_call_cost_usd(format_prompt("What is value 0?"))
+    assert estimate["total_estimated_usd"] == run.spending.estimated_usd
+    assert estimate["cost_assumptions"]["groq"]["image_input_tokens_per_task"] == 2048
+    assert run.spending.estimated_usd >= expected_estimate
+    completed = asyncio.run(service.execute(run.run_id, request))
+    outcome = service.store.list_outcomes(run.run_id)[0]
+    expected_actual = (5 * 0.80 + 2 * 4.00) / 1_000_000
+    assert completed.spending.actual_known_usd == expected_actual
+    assert outcome.estimated_cost_usd == expected_estimate
+    assert len(calls) == 1

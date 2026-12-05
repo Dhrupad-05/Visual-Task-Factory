@@ -40,6 +40,7 @@ def test_model_selection_and_request_reject_invalid_or_duplicate_models() -> Non
         _request(models=[])
     with pytest.raises(ValidationError):
         _request(api_key="secret")
+    assert ModelSelection(provider="groq", model="qwen/qwen3.8-27b").provider == "groq"
 
 
 @pytest.mark.parametrize(

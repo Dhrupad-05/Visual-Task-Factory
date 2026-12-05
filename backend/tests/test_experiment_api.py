@@ -4,9 +4,10 @@ import time
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+import httpx
 
 from vtf.eval.adapters import DEFAULT_COST_PER_CALL_USD, MODEL_CAPABILITIES
-from vtf.eval.adapters import ProviderResponse
+from vtf.eval.adapters import GoogleAdapter, ProviderResponse
 from vtf.eval.experiments import ExperimentError, ExperimentService
 from vtf.eval.schemas import ExperimentRequest
 from vtf.eval.storage import ExperimentStore
@@ -202,6 +203,33 @@ def test_secret_in_task_response_is_redacted_from_experiment_api(tmp_path, monke
         assert "[REDACTED]" in detail.text
 
 
+def test_gemini_provider_diagnostic_persists_and_is_returned_by_detail_api(tmp_path):
+    _dataset(tmp_path)
+    message = "Request rejected for invalid argument"
+    body = {"error": {"code": 400, "message": message, "status": "INVALID_ARGUMENT"}}
+    transport = httpx.MockTransport(lambda _request: httpx.Response(400, json=body))
+    service = _service(tmp_path, factory=lambda _spec: (GoogleAdapter(model="gemini-2.5-flash", api_key="test-key", transport=transport), "gemini-2.5-flash", 0.01))
+    with TestClient(create_app(data_dir=tmp_path, experiment_service=service)) as client:
+        created = client.post("/api/experiments", json=_body(models=[{"provider": "google", "model": "gemini-2.5-flash"}]))
+        run_id = created.json()["run"]["run_id"]
+        for _ in range(100):
+            detail = client.get(f"/api/experiments/{run_id}")
+            if detail.json()["run"]["run_status"] == "failed":
+                break
+            time.sleep(0.01)
+        assert detail.status_code == 200
+        outcome = detail.json()["outcomes"][0]
+        assert outcome["error_type"] == "InvalidRequestError"
+        assert "HTTP 400" in outcome["error_message"]
+        assert "INVALID_ARGUMENT" in outcome["error_message"]
+        assert message in outcome["error_message"]
+        assert "Content-Type=application/json" in outcome["error_message"]
+        assert "body_length=" in outcome["error_message"]
+        assert "JSON parsed" in outcome["error_message"]
+        persisted = service.store.list_outcomes(run_id)[0]
+        assert persisted.error_message == outcome["error_message"]
+
+
 def test_config_endpoint_returns_registry_and_no_private_values(tmp_path, monkeypatch):
     _dataset(tmp_path)
     secret = "do-not-return-this-provider-key"
@@ -254,6 +282,23 @@ def test_estimate_endpoint_all_selection_modes_and_multiple_models(tmp_path, mon
     assert builds == []
     assert service.store.list_runs() == []
     assert not list((service.store.root / "run-cache").glob("**/*.json"))
+
+
+def test_groq_estimate_is_available_without_credentials_or_adapter_calls(tmp_path, monkeypatch):
+    _dataset(tmp_path)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    builds = []
+    service = _service(tmp_path, factory=lambda spec: builds.append(spec))
+    body = _body(models=[{"provider": "groq", "model": "qwen/qwen3.8-27b"}])
+    with TestClient(create_app(data_dir=tmp_path, experiment_service=service)) as client:
+        response = client.post("/api/experiments/estimate", json=body)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["selected_task_count"] == 1
+    assert data["per_model"][0]["provider"] == "groq"
+    assert data["cost_assumptions"]["groq"]["image_input_tokens_per_task"] == 2048
+    assert data["estimate_is_guaranteed"] is False
+    assert builds == []
 
 
 def test_estimate_matches_run_creation_calculation_and_budget_comparison(tmp_path):

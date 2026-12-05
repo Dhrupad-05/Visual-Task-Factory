@@ -160,11 +160,12 @@ def test_strict_answer_prefix_and_chain_of_thought_isolation() -> None:
 def test_env_gated_adapters_skip_cleanly_and_mock_http_and_cost_estimator(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for var in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+    for var in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
         monkeypatch.delenv(var, raising=False)
     assert build_real_adapter("openai:gpt-4o-mini") is None
     assert build_real_adapter("anthropic:claude-3-5-haiku-latest") is None
     assert build_real_adapter("google:gemini-2.0-flash") is None
+    assert build_real_adapter("groq:qwen/qwen3.8-27b") is None
 
     img = tmp_path / "c.png"
     img.write_bytes(b"pngdata")

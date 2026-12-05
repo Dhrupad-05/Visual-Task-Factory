@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ExperimentConfig, ExperimentEstimate, ExperimentOutcome, ExperimentRequest, ExperimentRun, TaskRecord } from "../api/types";
+import type { ExperimentConfig, ExperimentEstimate, ExperimentOutcome, ExperimentProvider, ExperimentRequest, ExperimentRun, TaskRecord } from "../api/types";
 import { apiClient } from "../api/client";
 import { Badge, GlassPanel } from "../components/ui";
 
@@ -9,7 +9,7 @@ const field = "bg-surface-quiet border border-hairline rounded-sm px-3 py-2 text
 export function ModelTestingPage() {
   const [config, setConfig] = useState<ExperimentConfig | null>(null);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
-  const [selected, setSelected] = useState<Array<{ provider: "openai" | "anthropic" | "google"; model: string }>>([]);
+  const [selected, setSelected] = useState<Array<{ provider: ExperimentProvider; model: string }>>([]);
   const [mode, setMode] = useState<"all" | "ids" | "filter">("all");
   const [idsText, setIdsText] = useState("");
   const [skill, setSkill] = useState("");
@@ -104,8 +104,8 @@ export function ModelTestingPage() {
   const charts = [...new Set(tasks.map((t) => String(t.chart_type ?? t.difficulty.chart_type ?? "")).filter(Boolean))].sort();
   const difficulties = [...new Set(tasks.map((t) => String(t.difficulty_level ?? t.difficulty.level ?? "")).filter(Boolean))].sort();
   const filtered = outcomes.filter((o) => (!modelFilter || `${o.provider}:${o.model}` === modelFilter) && (!skillFilter || tasks.find((t) => t.task_id === o.task_id)?.skill === skillFilter) && (!outcomeFilter || (outcomeFilter === "incorrect" ? o.status === "succeeded" && o.correct === false : outcomeFilter === "successful" ? o.status === "succeeded" && o.correct === true : o.status === outcomeFilter)));
-  const currency = (n: number | null | undefined) => n == null ? "—" : `$${n.toFixed(4)}`;
-  const toggleModel = (provider: "openai" | "anthropic" | "google", model: string) => setSelected((old) => old.some((x) => x.provider === provider && x.model === model) ? old.filter((x) => x.provider !== provider || x.model !== model) : [...old, { provider, model }]);
+  const currency = (n: number | null | undefined) => n == null ? "—" : `$${n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
+  const toggleModel = (provider: ExperimentProvider, model: string) => setSelected((old) => old.some((x) => x.provider === provider && x.model === model) ? old.filter((x) => x.provider !== provider || x.model !== model) : [...old, { provider, model }]);
 
   if (loading) return <div className="text-muted">Loading model registry and task data…</div>;
   return <div className="space-y-7 vtf-enter">
@@ -120,7 +120,7 @@ export function ModelTestingPage() {
         <p className="text-xs text-muted">The requested budget is checked by the backend. Cost estimates are not guaranteed provider charges.</p>
         <button disabled={!request || !estimate?.within_budget || busy} onClick={() => setConfirm(true)} className="px-4 py-2 bg-accent text-white rounded-sm disabled:opacity-40">Review and start</button>
       </GlassPanel>
-      <GlassPanel className="p-5 space-y-4"><h2 className="font-serif text-2xl">Estimate</h2>{busy && <p className="text-xs text-muted">Updating estimate…</p>}{estimate ? <><p className="text-sm">{estimate.selected_task_count} tasks selected</p>{estimate.per_model.map((m) => <div key={`${m.provider}:${m.model}`} className="flex justify-between text-xs border-b border-hairline-subtle py-2"><span className="font-mono">{m.provider}:{m.model}</span><span>{currency(m.estimated_usd)}</span></div>)}<div className="flex justify-between font-medium"><span>Total estimated</span><span>{currency(estimate.total_estimated_usd)}</span></div><div className="text-xs">Requested budget: {currency(estimate.requested_budget_usd)} · <Badge tone={estimate.within_budget ? "correct" : "wrong"}>{estimate.within_budget ? "Within budget" : "Over budget"}</Badge></div><p className="text-xs text-muted">Estimate only; actual provider charges may differ.</p></> : <p className="text-sm text-muted">Select models, tasks, and a valid budget to estimate.</p>}</GlassPanel>
+      <GlassPanel className="p-5 space-y-4"><h2 className="font-serif text-2xl">Estimate</h2>{busy && <p className="text-xs text-muted">Updating estimate…</p>}{estimate ? <><p className="text-sm">{estimate.selected_task_count} tasks selected</p>{estimate.per_model.map((m) => <div key={`${m.provider}:${m.model}`} className="flex justify-between text-xs border-b border-hairline-subtle py-2"><span className="font-mono">{m.provider}:{m.model}</span><span>{currency(m.estimated_usd)}</span></div>)}<div className="flex justify-between font-medium"><span>Total estimated</span><span>{currency(estimate.total_estimated_usd)}</span></div><div className="text-xs">Requested budget: {currency(estimate.requested_budget_usd)} · <Badge tone={estimate.within_budget ? "correct" : "wrong"}>{estimate.within_budget ? "Within budget" : "Over budget"}</Badge></div>{estimate.cost_assumptions?.groq && <p className="text-xs text-muted">Groq estimate: ${(estimate.cost_assumptions.groq.input_usd_per_million_tokens).toFixed(2)}/1M input tokens, ${(estimate.cost_assumptions.groq.output_usd_per_million_tokens).toFixed(2)}/1M output tokens; prompt token count uses a UTF-8 byte upper bound, includes {estimate.cost_assumptions.groq.image_input_tokens_per_task} image tokens per task, and reserves up to {estimate.cost_assumptions.groq.max_completion_tokens} output tokens.</p>}<p className="text-xs text-muted">Estimate only; actual provider charges may differ.</p></> : <p className="text-sm text-muted">Select models, tasks, and a valid budget to estimate.</p>}</GlassPanel>
     </div>
     {confirm && request && estimate && <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4"><GlassPanel strong className="max-w-lg w-full p-6 space-y-4"><h2 className="font-serif text-2xl">Confirm experiment</h2><p>{selected.map((x) => `${x.provider}:${x.model}`).join(", ")}</p><p>{estimate.selected_task_count} tasks · estimated {currency(estimate.total_estimated_usd)} · budget {currency(request.max_spend_usd)} · concurrency {request.max_concurrency ?? `default (${config?.request_defaults.max_concurrency})`}</p><p className="text-xs text-muted">The estimate is not a guaranteed charge.</p><div className="flex gap-2"><button onClick={() => void start()} className="px-4 py-2 bg-accent text-white rounded-sm">Start run</button><button onClick={() => setConfirm(false)} className="px-4 py-2 border border-hairline rounded-sm">Cancel</button></div></GlassPanel></div>}
     <section className="grid xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] gap-5">
