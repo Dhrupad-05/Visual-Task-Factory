@@ -12,6 +12,7 @@ import type {
   TasksListResponse,
   ValidationResponse,
   ExperimentConfig, ExperimentEstimate, ExperimentRequest, ExperimentRunDetail, ExperimentRunList,
+  ProviderConnectionTestResult, ProviderCredentialActionResult, ProviderSettingsResponse, ExperimentProvider,
 } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -174,6 +175,33 @@ class ApiClient {
   }
   public getExperiment(runId: string): Promise<ExperimentRunDetail> {
     return this.experimentFetch(`/api/experiments/${encodeURIComponent(runId)}`);
+  }
+
+  private async providerSettingsFetch<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await fetch(`${API_BASE}${path}`, init);
+    if (!response.ok) {
+      let message = `Provider settings API returned HTTP ${response.status}`;
+      try {
+        const body = await response.json();
+        message = body.detail?.message ?? message;
+      } catch { /* keep safe status text */ }
+      throw new Error(typeof message === "string" ? message : `Provider settings API returned HTTP ${response.status}`);
+    }
+    return response.json() as Promise<T>;
+  }
+  public getProviderSettings(): Promise<ProviderSettingsResponse> {
+    return this.providerSettingsFetch("/api/settings/providers");
+  }
+  public saveProviderCredential(provider: ExperimentProvider, apiKey: string): Promise<ProviderCredentialActionResult> {
+    return this.providerSettingsFetch(`/api/settings/providers/${encodeURIComponent(provider)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ api_key: apiKey }),
+    });
+  }
+  public removeProviderCredential(provider: ExperimentProvider): Promise<ProviderCredentialActionResult> {
+    return this.providerSettingsFetch(`/api/settings/providers/${encodeURIComponent(provider)}`, { method: "DELETE" });
+  }
+  public testProviderCredential(provider: ExperimentProvider): Promise<ProviderConnectionTestResult> {
+    return this.providerSettingsFetch(`/api/settings/providers/${encodeURIComponent(provider)}/test`, { method: "POST" });
   }
 
   public async getSpotcheck(): Promise<SpotcheckResponse> {

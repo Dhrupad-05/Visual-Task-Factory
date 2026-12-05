@@ -16,6 +16,7 @@ import httpx
 
 from vtf.eval.cache import DiskCache
 from vtf.eval.schemas import Provider
+from vtf.provider_credentials import CredentialStore, resolve_provider_credential
 from vtf.schemas import Task
 
 DEFAULT_COST_PER_CALL_USD: dict[str, float] = {"openai": 0.005, "anthropic": 0.006, "google": 0.002}
@@ -532,18 +533,18 @@ def parse_model_spec(spec: str) -> tuple[str, str]:
     return provider, model
 
 
-def build_real_adapter(spec: str) -> tuple[ModelAdapter, str, float] | None:
-    """Build a validated adapter when its server-side environment key exists."""
+def build_real_adapter(spec: str, *, credential_store: CredentialStore | None = None) -> tuple[ModelAdapter, str, float] | None:
+    """Build an adapter using a website credential, then environment fallback."""
 
     provider, model = parse_model_spec(spec)
-    key_names = {"openai": ("OPENAI_API_KEY",), "anthropic": ("ANTHROPIC_API_KEY",), "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"), "groq": ("GROQ_API_KEY",)}
-    if not any(os.environ.get(key) for key in key_names[provider]):
+    api_key, _source = resolve_provider_credential(provider, credential_store)
+    if not api_key:
         return None
     adapter_type = {"openai": OpenAIAdapter, "anthropic": AnthropicAdapter, "google": GoogleAdapter, "groq": GroqAdapter}[provider]
     # The experiment service uses a task-specific token-priced Groq estimate.
     # This upper-context fallback keeps legacy CLI budgeting conservative.
     cost = DEFAULT_COST_PER_CALL_USD[provider] if provider in DEFAULT_COST_PER_CALL_USD else groq_max_context_cost_usd()
-    return adapter_type(model=model), model, cost
+    return adapter_type(model=model, api_key=api_key), model, cost
 
 
 @dataclass(frozen=True)

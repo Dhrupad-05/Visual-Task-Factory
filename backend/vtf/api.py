@@ -1,29 +1,38 @@
-"""Thin read-only FastAPI server for exported Visual Task Factory artifacts."""
+"""FastAPI server for Visual Task Factory data and local provider settings."""
 
 from __future__ import annotations
 
 import asyncio
 import csv
+import ipaddress
 import json
 import logging
 import os
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from starlette.requests import Request
 
 from vtf.analyze.classify import classify_prediction
 from vtf.eval.experiments import BudgetRejected, ExperimentError, ExperimentService
-from vtf.eval.adapters import MODEL_CAPABILITIES
+from vtf.eval.adapters import MODEL_CAPABILITIES, build_real_adapter
 from vtf.eval.schemas import ExperimentRequest
 from vtf.eval.scorer import score_task
 from vtf.eval.severity import severity_score
 from vtf.eval.storage import ExperimentStore
+from vtf.provider_credentials import (
+    CredentialStorageUnavailable,
+    CredentialStore,
+    KeyringCredentialStore,
+)
+from vtf.provider_settings import ProviderSettingsError, ProviderSettingsService
 from vtf.schemas import Task
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -88,11 +97,26 @@ class ScoreRequest(BaseModel):
     raw_text: str
 
 
+class ProviderCredentialRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    api_key: str = Field(min_length=1, max_length=4096)
+
+    @field_validator("api_key")
+    @classmethod
+    def key_must_not_be_whitespace(cls, value: str) -> str:
+        if not value.strip() or any(ord(character) < 32 or ord(character) == 127 for character in value):
+            raise ValueError("API key must be non-empty and contain no control characters")
+        return value
+
+
 def create_app(
     data_dir: Path | None = None,
     *,
     experiment_service: ExperimentService | None = None,
     experiment_dir: Path | None = None,
+    credential_store: CredentialStore | None = None,
+    provider_settings_service: ProviderSettingsService | None = None,
 ) -> FastAPI:
     """Create the FastAPI application serving exported artifacts from ``data_dir``."""
 
@@ -106,7 +130,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
 
@@ -116,17 +140,24 @@ def create_app(
         return resolve_data_dir()
 
     active_dir, _ = get_dir()
+    provider_credential_store = credential_store or KeyringCredentialStore()
+    provider_settings = provider_settings_service or ProviderSettingsService(provider_credential_store)
     if experiment_service is None:
         configured_experiments = experiment_dir or Path(
             os.environ.get("VTF_EXPERIMENTS_DIR", active_dir / "experiments")
         ).expanduser()
         experiment_store = ExperimentStore(configured_experiments.resolve())
-        experiment_service = ExperimentService(data_dir=active_dir, store=experiment_store)
+        experiment_service = ExperimentService(
+            data_dir=active_dir,
+            store=experiment_store,
+            adapter_factory=partial(build_real_adapter, credential_store=provider_credential_store),
+        )
     else:
         experiment_store = experiment_service.store
 
     app.state.experiment_store = experiment_store
     app.state.experiment_service = experiment_service
+    app.state.provider_settings_service = provider_settings
     app.state._experiment_tasks = {}
     app.state._experiment_schedule_lock = asyncio.Lock()
     # Runs execute serially across experiments; each service execution applies
@@ -214,6 +245,36 @@ def create_app(
             return HTTPException(status_code=422, detail={"code": "invalid_task_selection", "message": str(error)[:500]})
         return HTTPException(status_code=422, detail={"code": "invalid_experiment", "message": str(error)[:500]})
 
+    def require_local_settings_request(request: Request, *, require_origin: bool) -> None:
+        peer = request.client.host if request.client else ""
+        try:
+            if not ipaddress.ip_address(peer).is_loopback:
+                raise ValueError
+        except ValueError:
+            raise HTTPException(status_code=403, detail={"code": "local_only", "message": "Provider settings are available only to local clients."}) from None
+        if not require_origin:
+            return
+        origin = request.headers.get("origin")
+        try:
+            parsed = urlsplit(origin or "")
+            local_origin = parsed.scheme in {"http", "https"} and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        except ValueError:
+            local_origin = False
+        if not origin or origin not in origins or not local_origin:
+            raise HTTPException(status_code=403, detail={"code": "origin_not_allowed", "message": "Provider settings require an allowed local browser origin."})
+
+    def provider_settings_http_error(error: Exception) -> HTTPException:
+        if isinstance(error, CredentialStorageUnavailable):
+            return HTTPException(status_code=503, detail={"code": "secure_storage_unavailable", "message": str(error)})
+        message = str(error)
+        if "unsupported provider" in message:
+            return HTTPException(status_code=404, detail={"code": "unsupported_provider", "message": "This provider is not supported."})
+        if "non-empty" in message or "must not be empty" in message:
+            return HTTPException(status_code=422, detail={"code": "invalid_credential", "message": "Provide a non-empty API key."})
+        if "No credential is configured" in message:
+            return HTTPException(status_code=409, detail={"code": "credential_not_configured", "message": "Configure a website or environment credential before testing."})
+        return HTTPException(status_code=422, detail={"code": "provider_settings_error", "message": message[:500]})
+
     @app.get("/api/experiments/config")
     def experiment_config() -> dict[str, Any]:
         return {
@@ -234,6 +295,48 @@ def create_app(
                 "max_retries": {"minimum": 0, "maximum": 5},
             },
         }
+
+    @app.get("/api/settings/providers")
+    def provider_settings_list(request: Request) -> dict[str, object]:
+        require_local_settings_request(request, require_origin=False)
+        try:
+            return provider_settings.statuses()
+        except CredentialStorageUnavailable as exc:
+            raise provider_settings_http_error(exc) from None
+
+    @app.put("/api/settings/providers/{provider}")
+    async def provider_settings_save(provider: str, request: Request) -> dict[str, object]:
+        require_local_settings_request(request, require_origin=True)
+        try:
+            payload = await request.json()
+        except (ValueError, json.JSONDecodeError):
+            raise HTTPException(status_code=422, detail={"code": "invalid_credential", "message": "Request body must be valid JSON."}) from None
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail={"code": "invalid_credential", "message": "Provide a non-empty API key."})
+        try:
+            credential_request = ProviderCredentialRequest.model_validate(payload)
+        except ValidationError:
+            raise HTTPException(status_code=422, detail={"code": "invalid_credential", "message": "Provide a non-empty API key."}) from None
+        try:
+            return provider_settings.save(provider, credential_request.api_key)
+        except (ProviderSettingsError, CredentialStorageUnavailable) as exc:
+            raise provider_settings_http_error(exc) from None
+
+    @app.delete("/api/settings/providers/{provider}")
+    def provider_settings_delete(provider: str, request: Request) -> dict[str, object]:
+        require_local_settings_request(request, require_origin=True)
+        try:
+            return provider_settings.delete(provider)
+        except (ProviderSettingsError, CredentialStorageUnavailable) as exc:
+            raise provider_settings_http_error(exc) from None
+
+    @app.post("/api/settings/providers/{provider}/test")
+    def provider_settings_test(provider: str, request: Request) -> dict[str, object]:
+        require_local_settings_request(request, require_origin=True)
+        try:
+            return provider_settings.test(provider)
+        except (ProviderSettingsError, CredentialStorageUnavailable) as exc:
+            raise provider_settings_http_error(exc) from None
 
     @app.post("/api/experiments/estimate")
     async def estimate_experiment(request: Request) -> dict[str, Any]:

@@ -42,7 +42,7 @@ export function OverviewPage({
   return (
     <div className="space-y-10 vtf-enter">
       <section className="max-w-4xl space-y-4">
-        <Badge tone="accent">Chart Forensics · Track 2</Badge>
+        <Badge tone="accent">Chart Forensics</Badge>
         <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight text-ink">
           Multimodal chart failures trace to visual illusions—not random noise.
         </h1>

@@ -1,0 +1,1 @@
+{"attempts": 2, "input_tokens": 1826, "latency_ms": 756, "model": "qwen/qwen3.8-27b", "output_tokens": 6, "provider": "groq", "raw_text": "Answer: 17", "request_id": "req_01m93ycms7enwsekxzqwg6adw9", "retryable_errors": ["RateLimitError"]}

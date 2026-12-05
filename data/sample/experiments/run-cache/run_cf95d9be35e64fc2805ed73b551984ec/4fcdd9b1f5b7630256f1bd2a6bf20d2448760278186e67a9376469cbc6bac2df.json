@@ -1,0 +1,1 @@
+{"attempts": 1, "input_tokens": 1822, "latency_ms": 653, "model": "qwen/qwen3.8-27b", "output_tokens": 6, "provider": "groq", "raw_text": "Answer: Series 2", "request_id": "req_01m93yy0v4efvb07bdks7dhe8t", "retryable_errors": []}

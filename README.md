@@ -29,9 +29,22 @@ make demo
 > cd frontend; npm install; npm run typecheck; npm run build; cd ..
 > ```
 
-### Real Frontier Model Evaluation (Env-Gated)
+### Real Frontier Model Evaluation
 
-Real model adapters (`OpenAIAdapter`, `AnthropicAdapter`, `GoogleAdapter`) activate **only** when `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GOOGLE_API_KEY` / `GEMINI_API_KEY` is present in the environment. Without keys, real models are skipped cleanly and the UI displays reference policies (`kind="policy"`) alongside an honest empty state.
+Real model adapters (`OpenAIAdapter`, `AnthropicAdapter`, `GoogleAdapter`, and `GroqAdapter`) use a website-managed credential when one is saved; otherwise they fall back to `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` (then `GEMINI_API_KEY`), or `GROQ_API_KEY`. Without a credential, real models are skipped cleanly and the UI displays reference policies (`kind="policy"`) alongside an honest empty state.
+
+### Provider credentials
+
+The local Provider Settings page stores website-managed API keys through Python `keyring` in the operating system credential manager (Windows Credential Locker on Windows). Keys are not written to project files, experiment records, or browser storage. A website-managed credential takes precedence over its environment variable. Removing it restores the environment fallback. Google uses `GOOGLE_API_KEY` before `GEMINI_API_KEY` when both are set.
+
+If the OS credential manager is unavailable or Python keyring selects a non-OS/plaintext backend, saving credentials fails with a clear error; Visual Task Factory does not fall back to plaintext storage. Environment variables remain available for deployment and backward compatibility. The application server should remain bound to loopback (`127.0.0.1`); credential-changing routes accept only configured loopback browser origins.
+
+Install the secure storage dependency in the backend environment with:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
 ```bash
 cd backend

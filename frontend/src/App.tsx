@@ -21,6 +21,7 @@ import { ResultsPage } from "./pages/ResultsPage";
 import { TaskExplorerPage } from "./pages/TaskExplorerPage";
 import { ValidationPage } from "./pages/ValidationPage";
 import { ModelTestingPage } from "./pages/ModelTestingPage";
+import { ProviderSettingsPage } from "./pages/ProviderSettingsPage";
 
 type PageId =
   | "overview"
@@ -32,6 +33,7 @@ type PageId =
   | "impact"
   | "validation"
   | "model-testing"
+  | "settings"
   | "about";
 
 const NAV_ITEMS: Array<{ id: PageId; label: string }> = [
@@ -44,6 +46,7 @@ const NAV_ITEMS: Array<{ id: PageId; label: string }> = [
   { id: "impact", label: "Decision Impact" },
   { id: "validation", label: "Validation" },
   { id: "model-testing", label: "Model Testing" },
+  { id: "settings", label: "Settings" },
   { id: "about", label: "About" },
 ];
 
@@ -206,6 +209,7 @@ export default function App() {
             {page === "impact" && <DecisionImpactPage results={results} />}
             {page === "validation" && <ValidationPage validation={validation} />}
             {page === "model-testing" && <ModelTestingPage />}
+            {page === "settings" && <ProviderSettingsPage />}
             {page === "about" && <AboutPage />}
           </>
         )}

@@ -1,0 +1,1 @@
+{"max_concurrency":4,"max_retries":2,"max_spend_usd":1.0,"models":[{"model":"qwen/qwen3.8-27b","provider":"groq"}],"prompt_version":"v1","task_selection":{"filters":null,"max_tasks":null,"mode":"all","task_ids":null},"timeout_seconds":30.0}

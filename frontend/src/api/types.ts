@@ -190,6 +190,33 @@ export interface ScoreResponse {
 }
 
 export type ExperimentProvider = "openai" | "anthropic" | "google" | "groq";
+export type ProviderCredentialSource = "website" | "environment" | null;
+export interface ProviderCredentialStatus {
+  provider: ExperimentProvider;
+  name: string;
+  configured: boolean;
+  credential_source: ProviderCredentialSource;
+  has_saved_credential: boolean;
+}
+export interface ProviderSettingsResponse {
+  providers: ProviderCredentialStatus[];
+  credential_storage: "available" | "unavailable";
+}
+export interface ProviderCredentialActionResult {
+  provider: ExperimentProvider;
+  configured: boolean;
+  credential_source: ProviderCredentialSource;
+  has_saved_credential: boolean;
+  message: string;
+}
+export interface ProviderConnectionTestResult {
+  provider: ExperimentProvider;
+  success: boolean;
+  category: "success" | "authentication_failure" | "rate_limited" | "invalid_model" | "provider_unavailable" | "provider_error";
+  credential_source: Exclude<ProviderCredentialSource, null>;
+  message: string;
+  http_status?: number;
+}
 export interface ExperimentConfig {
   providers: Array<{ provider: ExperimentProvider; models: string[]; supports_image_input: boolean }>;
   request_defaults: { timeout_seconds: number; max_retries: number; max_concurrency: number };
