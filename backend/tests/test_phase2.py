@@ -14,6 +14,7 @@ from vtf.eval.adapters import (
     GoogleAdapter,
     MockModelAdapter,
     OpenAIAdapter,
+    TransientProviderError,
     build_real_adapter,
     estimate_run_cost,
     format_prompt,
@@ -219,7 +220,7 @@ def test_env_gated_adapters_skip_cleanly_and_mock_http_and_cost_estimator(
         def ask(self, image_path: Path, prompt: str) -> str:
             self.attempts += 1
             if self.attempts == 1:
-                raise RuntimeError("transient 429")
+                raise TransientProviderError("transient 429", provider="test", model="flaky")
             return "Answer: 12"
 
     flaky = FlakyAdapter()

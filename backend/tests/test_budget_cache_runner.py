@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from vtf.eval.adapters import MockModelAdapter
+from vtf.eval.adapters import MockModelAdapter, TransientProviderError
 from vtf.eval.budget import Budget, BudgetExceeded
 from vtf.eval.cache import DiskCache
 from vtf.eval.runner import EvaluationRunner
@@ -41,17 +41,18 @@ def test_retry_calls_each_consume_budget(tmp_path: Path) -> None:
         def ask(self, image_path: Path, prompt: str) -> str:
             self.calls += 1
             if self.calls == 1:
-                raise RuntimeError("transient")
+                raise TransientProviderError("transient", provider="test", model="flaky")
             return "Answer: 1"
 
     image = tmp_path / "image.png"
     image.write_bytes(b"image")
     adapter = FlakyAdapter()
+    budget = Budget(max_calls=2, max_spend_usd=2)
     runner = EvaluationRunner(
         adapter=adapter,
         model_name="flaky",
         cache=DiskCache(tmp_path / "cache"),
-        budget=Budget(max_calls=2, max_spend_usd=2),
+        budget=budget,
         retries=1,
     )
 
@@ -59,6 +60,7 @@ def test_retry_calls_each_consume_budget(tmp_path: Path) -> None:
 
     assert result.raw_text == "Answer: 1"
     assert adapter.calls == 2
+    assert budget.calls == 2
 
 
 def test_mock_integration_is_perfect_then_near_zero_and_rerun_is_cached(tmp_path: Path) -> None:

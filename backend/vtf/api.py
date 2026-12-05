@@ -2,23 +2,32 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import json
+import logging
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
+from starlette.requests import Request
 
 from vtf.analyze.classify import classify_prediction
+from vtf.eval.experiments import BudgetRejected, ExperimentError, ExperimentService
+from vtf.eval.adapters import MODEL_CAPABILITIES
+from vtf.eval.schemas import ExperimentRequest
 from vtf.eval.scorer import score_task
 from vtf.eval.severity import severity_score
+from vtf.eval.storage import ExperimentStore
 from vtf.schemas import Task
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+logger = logging.getLogger(__name__)
 
 
 def resolve_data_dir() -> tuple[Path, str]:
@@ -79,7 +88,12 @@ class ScoreRequest(BaseModel):
     raw_text: str
 
 
-def create_app(data_dir: Path | None = None) -> FastAPI:
+def create_app(
+    data_dir: Path | None = None,
+    *,
+    experiment_service: ExperimentService | None = None,
+    experiment_dir: Path | None = None,
+) -> FastAPI:
     """Create the FastAPI application serving exported artifacts from ``data_dir``."""
 
     app = FastAPI(title="Visual Task Factory API", version="0.1.0")
@@ -100,6 +114,215 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         if data_dir is not None:
             return data_dir, "configured"
         return resolve_data_dir()
+
+    active_dir, _ = get_dir()
+    if experiment_service is None:
+        configured_experiments = experiment_dir or Path(
+            os.environ.get("VTF_EXPERIMENTS_DIR", active_dir / "experiments")
+        ).expanduser()
+        experiment_store = ExperimentStore(configured_experiments.resolve())
+        experiment_service = ExperimentService(data_dir=active_dir, store=experiment_store)
+    else:
+        experiment_store = experiment_service.store
+
+    app.state.experiment_store = experiment_store
+    app.state.experiment_service = experiment_service
+    app.state._experiment_tasks = {}
+    app.state._experiment_schedule_lock = asyncio.Lock()
+    # Runs execute serially across experiments; each service execution applies
+    # its own shared model/task concurrency limit and spend reservations.
+    app.state._experiment_execution_lock = asyncio.Lock()
+
+    async def persist_background_failure(run_id: str, error: Exception) -> None:
+        try:
+            run = experiment_store.get_run(run_id)
+            outcomes = experiment_store.list_outcomes(run_id)
+            successes = sum(outcome.status == "succeeded" for outcome in outcomes)
+            if isinstance(error, BudgetRejected) and successes == 0:
+                status = "budget_exhausted"
+                category = "BudgetRejected"
+                safe_message = "run budget rejected remaining work"
+            else:
+                status = "completed_with_errors" if successes else "failed"
+                category = type(error).__name__ if isinstance(error, ExperimentError) else "ExecutionError"
+                safe_message = "background experiment execution failed"
+            updated = run.model_copy(update={
+                "run_status": status,
+                "updated_at": datetime.now(UTC),
+                "error_summary": (run.error_summary + [{"type": category, "message": safe_message}])[:50],
+            })
+            experiment_store.update_run(updated)
+        except Exception:
+            # Never log exception text or traceback; a lower-level provider
+            # exception might contain credential-bearing request details.
+            logger.error("failed to persist terminal state for experiment %s", run_id)
+
+    async def schedule_experiment(run_id: str, request: ExperimentRequest) -> bool:
+        async with app.state._experiment_schedule_lock:
+            current = app.state._experiment_tasks.get(run_id)
+            if current is not None and not current.done():
+                return False
+            try:
+                existing = experiment_store.get_run(run_id)
+            except (FileNotFoundError, ValueError):
+                return False
+            if existing.run_status not in {"queued", "running"}:
+                return False
+            experiment_store.save_request(run_id, request)
+
+            async def execute_background() -> None:
+                try:
+                    async with app.state._experiment_execution_lock:
+                        await experiment_service.execute(run_id, request)
+                except Exception as exc:
+                    logger.error("experiment %s ended with %s", run_id, type(exc).__name__)
+                    await persist_background_failure(run_id, exc)
+                finally:
+                    if app.state._experiment_tasks.get(run_id) is asyncio.current_task():
+                        app.state._experiment_tasks.pop(run_id, None)
+
+            app.state._experiment_tasks[run_id] = asyncio.create_task(
+                execute_background(), name=f"vtf-experiment-{run_id}"
+            )
+            return True
+
+    app.state.schedule_experiment = schedule_experiment
+
+    @app.on_event("startup")
+    async def recover_experiments() -> None:
+        """Resume queued/interrupted runs when their validated request exists."""
+        for run in experiment_store.list_runs(limit=10_000):
+            if run.run_status not in {"queued", "running"}:
+                continue
+            request = experiment_store.get_request(run.run_id)
+            if request is None:
+                await persist_background_failure(
+                    run.run_id, ExperimentError("recovery request is unavailable")
+                )
+                continue
+            await schedule_experiment(run.run_id, request)
+
+    def experiment_http_error(error: ExperimentError) -> HTTPException:
+        if isinstance(error, BudgetRejected):
+            return HTTPException(status_code=409, detail={"code": "budget_rejected", "message": "Estimated spend exceeds the configured run budget."})
+        message = str(error).lower()
+        if "api key is not configured" in message:
+            return HTTPException(status_code=503, detail={"code": "provider_configuration_unavailable", "message": "Required provider configuration is unavailable."})
+        if "dataset" in message or "task inputs are incomplete" in message:
+            return HTTPException(status_code=503, detail={"code": "dataset_unavailable", "message": "The selected generated dataset or task images are unavailable."})
+        if any(term in message for term in ("unknown task ids", "task selection resolved", "exceed max_tasks")):
+            return HTTPException(status_code=422, detail={"code": "invalid_task_selection", "message": str(error)[:500]})
+        return HTTPException(status_code=422, detail={"code": "invalid_experiment", "message": str(error)[:500]})
+
+    @app.get("/api/experiments/config")
+    def experiment_config() -> dict[str, Any]:
+        return {
+            "providers": [
+                {"provider": provider, "models": sorted(models), "supports_image_input": True}
+                for provider, models in sorted(MODEL_CAPABILITIES.items())
+            ],
+            "request_defaults": {
+                "timeout_seconds": ExperimentRequest.model_fields["timeout_seconds"].default,
+                "max_retries": ExperimentRequest.model_fields["max_retries"].default,
+                "max_concurrency": ExperimentRequest.model_fields["max_concurrency"].default,
+            },
+            "request_schema_limits": {
+                "max_models": 8,
+                "max_concurrency": {"minimum": 1, "maximum": 16},
+                "max_spend_usd": {"minimum_exclusive": 0, "maximum": 1000},
+                "timeout_seconds": {"minimum_exclusive": 0, "maximum": 300},
+                "max_retries": {"minimum": 0, "maximum": 5},
+            },
+        }
+
+    @app.post("/api/experiments/estimate")
+    async def estimate_experiment(request: Request) -> dict[str, Any]:
+        try:
+            payload = await request.json()
+        except (ValueError, json.JSONDecodeError):
+            raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request body must be valid JSON."}) from None
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request body must be a JSON object."})
+        try:
+            estimate_request = ExperimentRequest.model_validate(payload)
+        except ValidationError as exc:
+            safe_errors = [
+                {"loc": list(item.get("loc", ())), "msg": item.get("msg", "invalid value"), "type": item.get("type", "value_error")}
+                for item in exc.errors(include_input=False, include_context=False)
+            ]
+            raise HTTPException(status_code=422, detail=safe_errors) from None
+        try:
+            return await asyncio.to_thread(experiment_service.estimate, estimate_request)
+        except ExperimentError as exc:
+            raise experiment_http_error(exc) from None
+
+    @app.post("/api/experiments", status_code=202)
+    async def create_experiment(request: Request) -> dict[str, Any]:
+        """Validate and persist a run, then schedule its execution asynchronously."""
+        try:
+            payload = await request.json()
+        except (ValueError, json.JSONDecodeError):
+            raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request body must be valid JSON."}) from None
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request body must be a JSON object."})
+        try:
+            experiment_request = ExperimentRequest.model_validate(payload)
+        except ValidationError as exc:
+            # Pydantic's raw errors can include the submitted input. Return only
+            # structural validation details so an extra secret field is never echoed.
+            safe_errors = [
+                {"loc": list(item.get("loc", ())), "msg": item.get("msg", "invalid value"), "type": item.get("type", "value_error")}
+                for item in exc.errors(include_input=False, include_context=False)
+            ]
+            raise HTTPException(status_code=422, detail=safe_errors) from None
+        try:
+            run = await asyncio.to_thread(experiment_service.create_run, experiment_request)
+            experiment_store.save_request(run.run_id, experiment_request)
+        except BudgetRejected as exc:
+            raise experiment_http_error(exc) from None
+        except ExperimentError as exc:
+            raise experiment_http_error(exc) from None
+        except Exception:
+            logger.error("experiment request could not be persisted")
+            raise HTTPException(status_code=500, detail={"code": "experiment_storage_error", "message": "Experiment could not be persisted."}) from None
+        if not await schedule_experiment(run.run_id, experiment_request):
+            await persist_background_failure(run.run_id, ExperimentError("experiment scheduling failed"))
+            raise HTTPException(status_code=500, detail={"code": "experiment_schedule_error", "message": "Experiment could not be scheduled."})
+        return {"run": run.model_dump(mode="json")}
+
+    @app.get("/api/experiments")
+    def list_experiments(
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        all_runs = experiment_store.list_runs(limit=10_000)
+        return {
+            "total": len(all_runs),
+            "limit": limit,
+            "offset": offset,
+            "items": [run.model_dump(mode="json") for run in all_runs[offset : offset + limit]],
+        }
+
+    @app.get("/api/experiments/{run_id}")
+    def get_experiment(run_id: str) -> dict[str, Any]:
+        try:
+            run = experiment_store.get_run(run_id)
+        except (FileNotFoundError, ValueError):
+            raise HTTPException(status_code=404, detail="Experiment run not found.") from None
+        outcomes = experiment_store.list_outcomes(run_id)
+        model_order = {
+            (model.provider, model.model): index
+            for index, model in enumerate(run.selected_models)
+        }
+        task_order = {task_id: index for index, task_id in enumerate(run.task_ids)}
+        outcomes.sort(key=lambda item: (
+            model_order.get((item.provider, item.model), len(model_order)),
+            task_order.get(item.task_id, len(task_order)),
+        ))
+        return {
+            "run": run.model_dump(mode="json"),
+            "outcomes": [outcome.model_dump(mode="json") for outcome in outcomes],
+        }
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:

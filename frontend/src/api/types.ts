@@ -188,3 +188,48 @@ export interface ScoreResponse {
   severity: number;
   scored_via?: "api" | "client-fallback";
 }
+
+export interface ExperimentConfig {
+  providers: Array<{ provider: "openai" | "anthropic" | "google"; models: string[]; supports_image_input: boolean }>;
+  request_defaults: { timeout_seconds: number; max_retries: number; max_concurrency: number };
+  request_schema_limits: {
+    max_models: number;
+    max_concurrency: { minimum: number; maximum: number };
+    max_spend_usd: { minimum_exclusive: number; maximum: number };
+    timeout_seconds: { minimum_exclusive: number; maximum: number };
+    max_retries: { minimum: number; maximum: number };
+  };
+}
+export interface ExperimentRequest {
+  models: Array<{ provider: "openai" | "anthropic" | "google"; model: string }>;
+  task_selection: { mode: "all" | "ids" | "filter"; task_ids?: string[]; filters?: Record<string, string | string[]>; max_tasks?: number };
+  max_spend_usd: number;
+  timeout_seconds?: number;
+  max_retries?: number;
+  max_concurrency?: number;
+  prompt_version?: string;
+}
+export interface ExperimentRun {
+  run_id: string; created_at: string; updated_at: string;
+  selected_models: Array<{ provider: string; model: string }>;
+  task_ids: string[]; run_status: string;
+  progress: { total_calls: number; completed_calls: number; successful_calls: number; failed_calls: number; skipped_calls: number; pending_calls: number; percent: number };
+  spending: { estimated_usd: number; actual_known_usd: number; max_spend_usd: number; estimate_is_guaranteed: false };
+  aggregate_metrics: null | { total: number; succeeded: number; failed: number; skipped: number; correct: number; accuracy: number | null; format_failures: number; latency_ms_mean: number | null; input_tokens: number | null; output_tokens: number | null; by_skill: Record<string, Record<string, number | null>>; by_model: Record<string, Record<string, number | null>> };
+  error_summary: Array<{ type: string; message: string }>;
+}
+export interface ExperimentOutcome {
+  run_id: string; task_id: string; provider: string; model: string;
+  status: "succeeded" | "failed" | "skipped_budget"; raw_response: string | null;
+  normalized_answer: unknown; correct: boolean | null; format_failure: boolean;
+  latency_ms: number | null; input_tokens: number | null; output_tokens: number | null;
+  estimated_cost_usd: number | null; actual_cost_usd: number | null;
+  error_type: string | null; error_message: string | null;
+  retry: { attempts: number; retries: number; retryable_errors: string[] }; cached: boolean;
+}
+export interface ExperimentEstimate {
+  selected_task_count: number; per_model: Array<{ provider: string; model: string; task_count: number; cached_hits: number; uncached_calls: number; estimated_usd: number }>;
+  total_estimated_usd: number; requested_budget_usd: number; within_budget: boolean; estimate_is_guaranteed: false;
+}
+export interface ExperimentRunDetail { run: ExperimentRun; outcomes: ExperimentOutcome[] }
+export interface ExperimentRunList { total: number; limit: number; offset: number; items: ExperimentRun[] }

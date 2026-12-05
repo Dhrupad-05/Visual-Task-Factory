@@ -11,6 +11,7 @@ import type {
   TaskRecord,
   TasksListResponse,
   ValidationResponse,
+  ExperimentConfig, ExperimentEstimate, ExperimentRequest, ExperimentRunDetail, ExperimentRunList,
 } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -150,6 +151,29 @@ class ApiClient {
 
   public getValidation(): Promise<ValidationResponse> {
     return this.fetchJson<ValidationResponse>("/api/validation", "/sample/validation.json");
+  }
+
+  private async experimentFetch<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await fetch(`${API_BASE}${path}`, init);
+    if (!response.ok) {
+      let message = `Experiment API returned HTTP ${response.status}`;
+      try { const body = await response.json(); message = body.detail?.message ?? body.detail ?? message; } catch { /* keep status message */ }
+      throw new Error(typeof message === "string" ? message : JSON.stringify(message));
+    }
+    return response.json() as Promise<T>;
+  }
+  public getExperimentConfig(): Promise<ExperimentConfig> { return this.experimentFetch("/api/experiments/config"); }
+  public estimateExperiment(body: ExperimentRequest): Promise<ExperimentEstimate> {
+    return this.experimentFetch("/api/experiments/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+  public createExperiment(body: ExperimentRequest): Promise<{ run: ExperimentRunDetail["run"] }> {
+    return this.experimentFetch("/api/experiments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+  public listExperiments(limit = 50, offset = 0): Promise<ExperimentRunList> {
+    return this.experimentFetch(`/api/experiments?limit=${limit}&offset=${offset}`);
+  }
+  public getExperiment(runId: string): Promise<ExperimentRunDetail> {
+    return this.experimentFetch(`/api/experiments/${encodeURIComponent(runId)}`);
   }
 
   public async getSpotcheck(): Promise<SpotcheckResponse> {

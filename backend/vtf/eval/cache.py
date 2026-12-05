@@ -20,17 +20,32 @@ class DiskCache:
         payload = f"{model_name}\0{prompt}\0{image_hash}".encode()
         return hashlib.sha256(payload).hexdigest()
 
-    def get(self, model_name: str, prompt: str, image_path: Path) -> str | None:
-        """Return cached raw text or ``None`` on a cache miss."""
+    def get_record(self, model_name: str, prompt: str, image_path: Path) -> dict[str, object] | None:
+        """Return a cached response record, upgrading legacy text-only entries."""
 
         path = self.root / f"{self.key(model_name, prompt, image_path)}.json"
         if not path.exists():
             return None
         record = json.loads(path.read_text(encoding="utf-8"))
-        return str(record["raw_text"])
+        if "raw_text" not in record:
+            raise ValueError(f"invalid cache record: {path.name}")
+        return record
 
-    def put(self, model_name: str, prompt: str, image_path: Path, raw_text: str) -> None:
-        """Persist one raw response atomically enough for local runs."""
+    def get(self, model_name: str, prompt: str, image_path: Path) -> str | None:
+        """Return cached raw text or ``None`` on a cache miss."""
+
+        record = self.get_record(model_name, prompt, image_path)
+        return str(record["raw_text"]) if record is not None else None
+
+    def put_record(self, model_name: str, prompt: str, image_path: Path, record: dict[str, object]) -> None:
+        """Persist response text and optional structured provider metadata."""
 
         path = self.root / f"{self.key(model_name, prompt, image_path)}.json"
-        path.write_text(json.dumps({"raw_text": raw_text}), encoding="utf-8")
+        if not isinstance(record.get("raw_text"), str):
+            raise ValueError("cache records require raw_text")
+        path.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
+
+    def put(self, model_name: str, prompt: str, image_path: Path, raw_text: str) -> None:
+        """Persist a legacy text-only cache entry."""
+
+        self.put_record(model_name, prompt, image_path, {"raw_text": raw_text})
