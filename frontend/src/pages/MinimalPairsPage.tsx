@@ -1,23 +1,18 @@
 import { useState } from "react";
 import { apiClient } from "../api/client";
 import type { PairsResponse } from "../api/types";
-import { Badge, CodeAnswer, DataTable, EmptyState } from "../components/ui";
+import { Badge, CodeAnswer, DataTable, IllustrativeDemoNotice } from "../components/ui";
+import { DEMO_DATA_LABEL, DEMO_PAIRS, DEMO_EVALUATORS, type DemoPair } from "../data/demoAnalytics";
 
 export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
-  const [selectedPairId, setSelectedPairId] = useState<string>(pairs.items[0]?.pair_id ?? "");
+  const usesDemoPairs = pairs.items.length === 0;
+  const displayed = usesDemoPairs ? DEMO_PAIRS : pairs;
+  const [selectedPairId, setSelectedPairId] = useState<string>(displayed.items[0]?.pair_id ?? "");
   const [sliderPct, setSliderPct] = useState<number>(50);
 
-  if (pairs.items.length === 0) {
-    return (
-      <EmptyState
-        title="No minimal pairs exported"
-        description="Run make build-data and make bench to generate controlled one-factor scene pairs."
-      />
-    );
-  }
-
   const activePair =
-    pairs.items.find((p) => p.pair_id === selectedPairId) ?? pairs.items[0];
+    displayed.items.find((p) => p.pair_id === selectedPairId) ?? displayed.items[0];
+  const demoPairDetails = activePair as Partial<DemoPair>;
 
   const summaryRows: Array<{
     evaluator: string;
@@ -26,10 +21,10 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
     flip_rate: string;
     accuracy_delta: string;
   }> = [];
-  for (const [evaluator, factors] of Object.entries(pairs.summary ?? {})) {
+  for (const [evaluator, factors] of Object.entries(displayed.summary ?? {})) {
     for (const [factor, stat] of Object.entries(factors)) {
       summaryRows.push({
-        evaluator,
+        evaluator: DEMO_EVALUATORS[evaluator] ?? evaluator,
         factor,
         pairs: stat.pairs,
         flip_rate: `${(stat.flip_rate * 100).toFixed(1)}%`,
@@ -46,6 +41,7 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
           Controlled one-factor variants isolating exactly how single visual changes flip predictions.
         </p>
       </header>
+      {usesDemoPairs && <IllustrativeDemoNotice>{DEMO_DATA_LABEL}</IllustrativeDemoNotice>}
 
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">Flip Rate Summary by Factor</h2>
@@ -74,7 +70,7 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
             onChange={(e) => setSelectedPairId(e.target.value)}
             className="bg-surface-quiet border border-hairline rounded-sm px-3 py-1.5 text-xs font-mono text-ink"
           >
-            {pairs.items.map((item) => (
+            {displayed.items.map((item) => (
               <option key={item.pair_id} value={item.pair_id}>
                 {item.pair_id} ({item.factor_changed})
               </option>
@@ -85,7 +81,7 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="p-4 rounded-md bg-surface border border-hairline-subtle space-y-3">
             <div className="flex items-center justify-between">
-              <Badge tone="neutral">Base</Badge>
+                <Badge tone="neutral">Original · {demoPairDetails.chart_family ?? activePair.base_task.chart_type} · {demoPairDetails.skill ?? activePair.base_task.skill}</Badge>
               <span className="font-mono text-xs text-muted">{activePair.base_task.task_id}</span>
             </div>
             <div className="bg-white rounded-sm p-2">
@@ -95,13 +91,14 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
                 className="w-full h-60 object-contain"
               />
             </div>
-            <p className="text-sm">{activePair.base_task.question}</p>
+            <p className="text-xs text-muted">Original question</p>
+            <p className="text-sm">{demoPairDetails.original_question ?? activePair.base_task.question}</p>
             <CodeAnswer label="Truth" value={activePair.base_task.reference_answer} tone="correct" />
           </div>
 
           <div className="p-4 rounded-md bg-surface border border-accent/40 space-y-3">
             <div className="flex items-center justify-between">
-              <Badge tone="accent">Variant ({activePair.factor_changed})</Badge>
+              <Badge tone="accent">Modified · {activePair.factor_changed}</Badge>
               <span className="font-mono text-xs text-muted">{activePair.variant_task.task_id}</span>
             </div>
             <div className="bg-white rounded-sm p-2">
@@ -111,10 +108,17 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
                 className="w-full h-60 object-contain"
               />
             </div>
-            <p className="text-sm">{activePair.variant_task.question}</p>
+            <p className="text-xs text-muted">Modified question</p>
+            <p className="text-sm">{demoPairDetails.modified_question ?? activePair.variant_task.question}</p>
             <CodeAnswer label="Truth" value={activePair.variant_task.reference_answer} tone="correct" />
           </div>
         </div>
+
+        {demoPairDetails.change_summary && <div className="p-4 rounded-md bg-surface border border-hairline-subtle space-y-1">
+          <h3 className="text-xs uppercase tracking-wider text-muted">Controlled change</h3>
+          <p className="text-sm">{demoPairDetails.change_summary}</p>
+          <p className="text-xs text-muted">{demoPairDetails.usefulness_explanation}</p>
+        </div>}
 
         <div className="p-5 rounded-md bg-surface border border-hairline-subtle space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -179,7 +183,7 @@ export function MinimalPairsPage({ pairs }: { pairs: PairsResponse }) {
                 ),
               },
             ]}
-            rows={Object.entries(activePair.outcomes).map(([name, o]) => ({ name, ...o }))}
+            rows={Object.entries(activePair.outcomes).map(([name, o]) => ({ name: DEMO_EVALUATORS[name] ?? name, ...o }))}
             rowKey={(r) => r.name}
           />
         )}

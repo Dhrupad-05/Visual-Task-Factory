@@ -6,13 +6,13 @@ import {
   CartesianGrid,
   Legend,
   ResponsiveContainer,
-  Tooltip as RechartsTooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { apiClient } from "../api/client";
 import type { SpotcheckRow, ValidationResponse } from "../api/types";
-import { Badge, CodeAnswer, DataTable, Stat } from "../components/ui";
+import { Badge, ChartTooltip, CodeAnswer, DataTable, IllustrativeDemoNotice, Stat } from "../components/ui";
+import { DEMO_DATA_LABEL, DEMO_VALIDATION_TEXT_BASELINE } from "../data/demoAnalytics";
 
 type ReviewVerdict = "agree" | "disagree";
 const STORAGE_KEY = "vtf_spotcheck_reviews_v1";
@@ -118,7 +118,9 @@ export function ValidationPage({ validation }: { validation: ValidationResponse 
     return bins;
   }, [validation.reextraction.errors]);
 
-  const textOnlyData = Object.entries(validation.text_only_baseline ?? {}).map(([skill, stat]) => ({
+  const usesDemoTextOnly = Object.keys(validation.text_only_baseline ?? {}).length === 0;
+  const textOnlyBaseline = usesDemoTextOnly ? DEMO_VALIDATION_TEXT_BASELINE : validation.text_only_baseline;
+  const textOnlyData = Object.entries(textOnlyBaseline).map(([skill, stat]) => ({
     skill,
     text_only: Number((stat.accuracy * 100).toFixed(1)),
     chance: Number((stat.chance * 100).toFixed(1)),
@@ -138,6 +140,7 @@ export function ValidationPage({ validation }: { validation: ValidationResponse 
           and human spot-check ledger.
         </p>
       </header>
+      {usesDemoTextOnly && <IllustrativeDemoNotice>{DEMO_DATA_LABEL} The text-only comparison chart below is illustrative; funnel, re-extraction, and duplicate metrics above remain from the current validation response.</IllustrativeDemoNotice>}
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Generated" value={validation.funnel.generated} />
@@ -159,16 +162,7 @@ export function ValidationPage({ validation }: { validation: ValidationResponse 
                 <CartesianGrid stroke="var(--vtf-hairline-subtle)" strokeDasharray="3 3" />
                 <XAxis dataKey="bucket" stroke="var(--vtf-muted)" tick={{ fontSize: 12, fontFamily: "JetBrains Mono" }} />
                 <YAxis stroke="var(--vtf-muted)" tick={{ fontSize: 12, fontFamily: "JetBrains Mono" }} />
-                <RechartsTooltip
-                  contentStyle={{
-                    backgroundColor: "var(--vtf-surface-elevated)",
-                    border: "1px solid var(--vtf-hairline)",
-                    borderRadius: "14px",
-                    color: "var(--vtf-ink)",
-                    fontFamily: "JetBrains Mono",
-                    fontSize: "12px",
-                  }}
-                />
+                <ChartTooltip />
                 <Bar dataKey="count" name="Numeric Tasks" fill="#3FB6A8" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -183,16 +177,7 @@ export function ValidationPage({ validation }: { validation: ValidationResponse 
                 <CartesianGrid stroke="var(--vtf-hairline-subtle)" strokeDasharray="3 3" />
                 <XAxis dataKey="skill" stroke="var(--vtf-muted)" tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }} />
                 <YAxis domain={[0, 100]} unit="%" stroke="var(--vtf-muted)" tick={{ fontSize: 12, fontFamily: "JetBrains Mono" }} />
-                <RechartsTooltip
-                  contentStyle={{
-                    backgroundColor: "var(--vtf-surface-elevated)",
-                    border: "1px solid var(--vtf-hairline)",
-                    borderRadius: "14px",
-                    color: "var(--vtf-ink)",
-                    fontFamily: "JetBrains Mono",
-                    fontSize: "12px",
-                  }}
-                />
+                <ChartTooltip />
                 <Legend wrapperStyle={{ fontFamily: "JetBrains Mono", fontSize: "11px" }} />
                 <Bar dataKey="text_only" name="Text-Only (%)" fill="#F2A33A" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="chance" name="Chance (%)" fill="#9AA3AF" radius={[6, 6, 0, 0]} />

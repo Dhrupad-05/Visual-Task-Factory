@@ -8,3 +8,5 @@ export { Skeleton } from "./Skeleton";
 export { Stat, type StatProps } from "./Stat";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
 export { Tooltip, type TooltipProps } from "./Tooltip";
+export { ChartTooltip } from "./ChartTooltip";
+export { IllustrativeDemoNotice, ILLUSTRATIVE_DEMO_LABEL } from "./IllustrativeDemoNotice";

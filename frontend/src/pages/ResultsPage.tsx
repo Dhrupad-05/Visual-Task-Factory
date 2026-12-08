@@ -1,16 +1,18 @@
 import { useState } from "react";
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
   Legend,
   Line,
   LineChart,
   ResponsiveContainer,
-  Tooltip as RechartsTooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import type { EvalEntry, ResultsResponse } from "../api/types";
-import { Badge, DataTable, EmptyState, SegmentedControl, Tooltip } from "../components/ui";
+import { Badge, ChartTooltip, DataTable, EmptyState, IllustrativeDemoNotice, SegmentedControl, Tooltip } from "../components/ui";
+import { DEMO_DATA_LABEL, DEMO_POLICY_RESULTS, DEMO_RESULTS, DEMO_EVALUATORS } from "../data/demoAnalytics";
 
 const SKILLS = ["reading", "comparison", "relational", "multi_step", "trap_detection", "robustness"];
 const KNOBS = ["noise", "clutter", "color_similarity", "resolution", "series_count"] as const;
@@ -18,38 +20,49 @@ const SERIES_COLORS = ["#3FB6A8", "#F2A33A", "#D9553F", "#9AA3AF", "#EDE8DF"];
 
 export function ResultsPage({ results }: { results: ResultsResponse }) {
   const [selectedKnob, setSelectedKnob] = useState<(typeof KNOBS)[number]>("noise");
-  const allEntries: EvalEntry[] = [...results.models, ...results.policies];
+  const usesDemoPolicies = results.policies.length === 0;
+  const policies = usesDemoPolicies ? DEMO_POLICY_RESULTS : results.policies;
+  const allEntries: EvalEntry[] = [...results.models, ...policies];
+  const displayName = (name: string) => DEMO_EVALUATORS[name] ?? name;
 
   // Build Recharts data points across knob levels.
-  const firstCurve = allEntries.length > 0 ? results.degradation_curves[allEntries[0].name]?.[selectedKnob] : undefined;
+  const curveFor = (name: string) => results.degradation_curves[name] ?? DEMO_RESULTS.degradation_curves[name];
+  const firstCurve = allEntries.length > 0 ? curveFor(allEntries[0].name)?.[selectedKnob] : undefined;
   const knobLevels = firstCurve ? Object.keys(firstCurve) : [];
   const curveData = knobLevels.map((lvl) => {
     const point: Record<string, string | number> = { level: lvl };
     for (const entry of allEntries) {
-      const stat = results.degradation_curves[entry.name]?.[selectedKnob]?.[lvl];
+      const stat = curveFor(entry.name)?.[selectedKnob]?.[lvl];
       if (stat) point[entry.name] = Number((stat.accuracy * 100).toFixed(1));
     }
     return point;
   });
 
   const breakpointRows = allEntries.map((entry) => ({
-    name: entry.name,
+    name: displayName(entry.name),
     kind: entry.kind,
     accuracy: `${(entry.accuracy * 100).toFixed(1)}%`,
-    ...(results.breakpoints[entry.name] ?? {}),
+    ...(results.breakpoints[entry.name] ?? DEMO_RESULTS.breakpoints[entry.name] ?? {}),
+  }));
+  const overallData = allEntries.map((entry) => ({
+    name: displayName(entry.name),
+    accuracy: Number((entry.accuracy * 100).toFixed(1)),
+    severity_weighted: Number((entry.severity_weighted_accuracy * 100).toFixed(1)),
   }));
 
   return (
     <div className="space-y-8 vtf-enter">
       <header>
         <h1 className="font-serif text-3xl sm:text-4xl">Evaluation Results</h1>
-        <p className="text-sm text-muted mt-1">{results.note}</p>
+        <p className="text-sm text-muted mt-1">{usesDemoPolicies ? DEMO_DATA_LABEL : results.note}</p>
       </header>
+
+      {usesDemoPolicies && <IllustrativeDemoNotice />}
 
       {results.models.length === 0 && (
         <EmptyState
           title="No real frontier models have been run yet"
-          description="Reference policies (kind='policy') below demonstrate oracle, pixel-recovery, misconception-trap, and random-chance baselines. To evaluate OpenAI, Anthropic, or Google models, supply API keys in your environment and run: vtf bench --models openai:gpt-4o-mini --max-spend-usd 2.00"
+          description="No real frontier-model runs are present. The reference-policy values shown on this page are illustrative synthetic baselines, not live model results. To run a local benchmark, configure a provider key and use: vtf bench --models openai:gpt-4o-mini --max-spend-usd 2.00"
         />
       )}
 
@@ -74,7 +87,7 @@ export function ResultsPage({ results }: { results: ResultsResponse }) {
             <tbody className="divide-y divide-hairline-subtle">
               {allEntries.map((entry) => (
                 <tr key={entry.name} className="hover:bg-surface-elevated/40">
-                  <td className="px-4 py-3 font-mono text-xs text-ink">{entry.name}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-ink">{displayName(entry.name)}</td>
                   <td className="px-4 py-3">
                     <Badge tone={entry.kind === "model" ? "model" : "policy"}>
                       {entry.kind === "model" ? "frontier model" : "reference policy"}
@@ -124,6 +137,23 @@ export function ResultsPage({ results }: { results: ResultsResponse }) {
         </div>
       </section>
 
+      <section className="space-y-3">
+        <h2 className="font-serif text-2xl">Overall Evaluator Performance</h2>
+        <div className="p-5 rounded-md bg-surface border border-hairline-subtle h-80">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={overallData} margin={{ top: 8, right: 20, left: 2, bottom: 8 }}>
+              <CartesianGrid stroke="var(--vtf-hairline-subtle)" strokeDasharray="3 3" />
+              <XAxis dataKey="name" stroke="var(--vtf-muted)" tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }} />
+              <YAxis domain={[0, 100]} unit="%" stroke="var(--vtf-muted)" tick={{ fontSize: 12, fontFamily: "JetBrains Mono" }} />
+              <ChartTooltip />
+              <Legend wrapperStyle={{ fontFamily: "JetBrains Mono", fontSize: "11px" }} />
+              <Bar dataKey="accuracy" name="Accuracy (%)" fill="#3FB6A8" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="severity_weighted" name="Severity-Weighted (%)" fill="#F2A33A" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="font-serif text-2xl">Difficulty Degradation Curves</h2>
@@ -146,22 +176,14 @@ export function ResultsPage({ results }: { results: ResultsResponse }) {
                 tick={{ fontSize: 12, fontFamily: "JetBrains Mono" }}
               />
               <YAxis domain={[0, 100]} unit="%" stroke="var(--vtf-muted)" tick={{ fontSize: 12, fontFamily: "JetBrains Mono" }} />
-              <RechartsTooltip
-                contentStyle={{
-                  backgroundColor: "var(--vtf-surface-elevated)",
-                  border: "1px solid var(--vtf-hairline)",
-                  borderRadius: "14px",
-                  color: "var(--vtf-ink)",
-                  fontFamily: "JetBrains Mono",
-                  fontSize: "12px",
-                }}
-              />
+              <ChartTooltip />
               <Legend wrapperStyle={{ fontFamily: "JetBrains Mono", fontSize: "12px" }} />
               {allEntries.map((entry, idx) => (
                 <Line
                   key={entry.name}
                   type="monotone"
                   dataKey={entry.name}
+                  name={displayName(entry.name)}
                   stroke={SERIES_COLORS[idx % SERIES_COLORS.length]}
                   strokeWidth={2.2}
                   strokeDasharray={entry.kind === "policy" && entry.name === "chance" ? "5 4" : undefined}
