@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from starlette.requests import Request
 
@@ -117,10 +117,34 @@ def create_app(
     experiment_dir: Path | None = None,
     credential_store: CredentialStore | None = None,
     provider_settings_service: ProviderSettingsService | None = None,
+    frontend_dist: Path | None = None,
 ) -> FastAPI:
     """Create the FastAPI application serving exported artifacts from ``data_dir``."""
 
     app = FastAPI(title="Visual Task Factory API", version="0.1.0")
+    public_demo = os.environ.get("VTF_PUBLIC_DEMO", "").strip().lower() in {"1", "true", "yes", "on"}
+    app.state.public_demo = public_demo
+    dist_dir = (frontend_dist or (REPO_ROOT / "frontend" / "dist")).resolve()
+
+    @app.middleware("http")
+    async def block_public_demo_mutations(request: Request, call_next):
+        path = request.url.path
+        if public_demo and (
+            path == "/api/experiments"
+            or path.startswith("/api/experiments/")
+            or path == "/api/settings/providers"
+            or path.startswith("/api/settings/providers/")
+        ):
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": {
+                        "code": "public_demo_read_only",
+                        "message": "Model experiments and provider settings are disabled in public demo mode.",
+                    }
+                },
+            )
+        return await call_next(request)
     raw_origins = os.environ.get(
         "VTF_CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
@@ -620,6 +644,33 @@ def create_app(
         if not image_path.is_file():
             raise HTTPException(status_code=404, detail=f"Image {filename} not found")
         return FileResponse(image_path, media_type="image/png")
+
+    if dist_dir.is_dir():
+        @app.get("/", include_in_schema=False)
+        def frontend_index() -> FileResponse:
+            index_path = dist_dir / "index.html"
+            if not index_path.is_file():
+                raise HTTPException(status_code=404, detail="Frontend build is unavailable")
+            return FileResponse(index_path, media_type="text/html")
+
+        @app.get("/{frontend_path:path}", include_in_schema=False)
+        def frontend_files_or_spa(frontend_path: str) -> FileResponse:
+            # API and data paths must never turn into the SPA document on a miss.
+            if frontend_path == "api" or frontend_path.startswith("api/") or frontend_path == "data" or frontend_path.startswith("data/"):
+                raise HTTPException(status_code=404, detail="Not found")
+            candidate = (dist_dir / frontend_path).resolve()
+            try:
+                candidate.relative_to(dist_dir)
+            except ValueError:
+                raise HTTPException(status_code=404, detail="Not found") from None
+            if candidate.is_file():
+                return FileResponse(candidate)
+            # Browser navigation paths without a file extension are SPA routes.
+            if Path(frontend_path).name and "." not in Path(frontend_path).name:
+                index_path = dist_dir / "index.html"
+                if index_path.is_file():
+                    return FileResponse(index_path, media_type="text/html")
+            raise HTTPException(status_code=404, detail="Not found")
 
     return app
 

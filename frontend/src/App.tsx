@@ -36,6 +36,8 @@ type PageId =
   | "settings"
   | "about";
 
+const PUBLIC_DEMO = import.meta.env.VITE_PUBLIC_DEMO === "true";
+
 const NAV_ITEMS: Array<{ id: PageId; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "explorer", label: "Task Explorer" },
@@ -55,7 +57,10 @@ function initialPage(): PageId {
   const queryPage = params.get("page");
   const hashPage = window.location.hash.replace(/^#/, "");
   const candidate = (queryPage || hashPage || "overview") as PageId;
-  return NAV_ITEMS.some((item) => item.id === candidate) ? candidate : "overview";
+  return NAV_ITEMS.some((item) => item.id === candidate)
+    && !(PUBLIC_DEMO && (candidate === "model-testing" || candidate === "settings"))
+    ? candidate
+    : "overview";
 }
 
 export default function App() {
@@ -111,7 +116,10 @@ export default function App() {
   }, []);
 
   function navigate(next: string) {
-    const valid = NAV_ITEMS.some((i) => i.id === next) ? (next as PageId) : "overview";
+    const valid = NAV_ITEMS.some((i) => i.id === next)
+      && !(PUBLIC_DEMO && (next === "model-testing" || next === "settings"))
+      ? (next as PageId)
+      : "overview";
     setPage(valid);
     window.history.replaceState(null, "", `#${valid}`);
   }
@@ -136,7 +144,7 @@ export default function App() {
           </div>
 
           <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-1">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => !(PUBLIC_DEMO && (item.id === "model-testing" || item.id === "settings"))).map((item) => {
               const active = page === item.id;
               return (
                 <button
@@ -173,6 +181,11 @@ export default function App() {
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {PUBLIC_DEMO && (
+          <div role="status" className="mb-6 p-3 rounded-md border border-accent/40 bg-accent-soft text-sm text-ink">
+            Public read-only demo: benchmark exploration and scoring are available; model experiments and provider settings are disabled.
+          </div>
+        )}
         {error && (
           <div className="p-4 rounded-md bg-wrong-soft border border-wrong text-wrong font-mono text-sm mb-6">
             {error}
@@ -208,8 +221,8 @@ export default function App() {
             {page === "pairs" && <MinimalPairsPage pairs={pairs} />}
             {page === "impact" && <DecisionImpactPage results={results} />}
             {page === "validation" && <ValidationPage validation={validation} />}
-            {page === "model-testing" && <ModelTestingPage />}
-            {page === "settings" && <ProviderSettingsPage />}
+            {!PUBLIC_DEMO && page === "model-testing" && <ModelTestingPage />}
+            {!PUBLIC_DEMO && page === "settings" && <ProviderSettingsPage />}
             {page === "about" && <AboutPage />}
           </>
         )}
