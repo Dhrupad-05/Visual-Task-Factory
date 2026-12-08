@@ -85,10 +85,12 @@ class ExperimentService:
         data_dir: Path,
         store: ExperimentStore,
         adapter_factory: Callable[[str], tuple[ModelAdapter, str, float] | None] = build_real_adapter,
+        max_selected_tasks: int | None = None,
     ) -> None:
         self.data_dir = data_dir
         self.store = store
         self.adapter_factory = adapter_factory
+        self.max_selected_tasks = max_selected_tasks
 
     def _resolve(self, request: ExperimentRequest) -> tuple[list[Task], str, str]:
         dataset_path = self.data_dir / "dataset.jsonl"
@@ -126,11 +128,14 @@ class ExperimentService:
                     if str(actual) not in candidates:
                         return False
                 return True
-            selected = [task for task in tasks if matches(task)]
+            matched = [task for task in tasks if matches(task)]
+            selected = matched
             if selection.max_tasks is not None:
                 selected = selected[: selection.max_tasks]
         else:
             selected = tasks[: selection.max_tasks] if selection.max_tasks is not None else tasks
+        if self.max_selected_tasks is not None and len(selected) > self.max_selected_tasks:
+            raise ExperimentError(f"selected tasks exceed max_tasks ({self.max_selected_tasks})")
         if not selected:
             raise ExperimentError("task selection resolved to no tasks")
         try:

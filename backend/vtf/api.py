@@ -75,7 +75,9 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 def _image_url(row: dict[str, Any]) -> str:
     raw = str(row.get("image_path", ""))
-    filename = Path(raw).name if raw else f"{row.get('scene_id', 'scene')}.png"
+    # Dataset exports can originate on Windows and persist backslash paths.
+    # Normalize separators before taking a basename on Linux/Render.
+    filename = Path(raw.replace("\\", "/")).name if raw else f"{row.get('scene_id', 'scene')}.png"
     return f"/api/images/{filename}"
 
 
@@ -110,6 +112,25 @@ class ProviderCredentialRequest(BaseModel):
         return value
 
 
+class _EnvironmentOnlyCredentialStore:
+    """Prevent host keyring credentials from taking precedence in public mode."""
+
+    def get(self, provider: str) -> str | None:
+        return None
+
+    def set(self, provider: str, api_key: str) -> None:
+        raise CredentialStorageUnavailable("Credential management is disabled in public demo mode.")
+
+    def delete(self, provider: str) -> None:
+        raise CredentialStorageUnavailable("Credential management is disabled in public demo mode.")
+
+
+PUBLIC_DEMO_MAX_TASKS = 6
+PUBLIC_DEMO_MAX_SPEND_USD = 0.05
+PUBLIC_DEMO_PROVIDER = "groq"
+PUBLIC_DEMO_MODEL = "qwen/qwen3.8-27b"
+
+
 def create_app(
     data_dir: Path | None = None,
     *,
@@ -130,9 +151,7 @@ def create_app(
     async def block_public_demo_mutations(request: Request, call_next):
         path = request.url.path
         if public_demo and (
-            path == "/api/experiments"
-            or path.startswith("/api/experiments/")
-            or path == "/api/settings/providers"
+            path == "/api/settings/providers"
             or path.startswith("/api/settings/providers/")
         ):
             return JSONResponse(
@@ -140,7 +159,7 @@ def create_app(
                 content={
                     "detail": {
                         "code": "public_demo_read_only",
-                        "message": "Model experiments and provider settings are disabled in public demo mode.",
+                        "message": "Provider settings and credential management are disabled in public demo mode.",
                     }
                 },
             )
@@ -165,6 +184,9 @@ def create_app(
 
     active_dir, _ = get_dir()
     provider_credential_store = credential_store or KeyringCredentialStore()
+    experiment_credential_store = (
+        _EnvironmentOnlyCredentialStore() if public_demo else provider_credential_store
+    )
     provider_settings = provider_settings_service or ProviderSettingsService(provider_credential_store)
     if experiment_service is None:
         configured_experiments = experiment_dir or Path(
@@ -174,7 +196,8 @@ def create_app(
         experiment_service = ExperimentService(
             data_dir=active_dir,
             store=experiment_store,
-            adapter_factory=partial(build_real_adapter, credential_store=provider_credential_store),
+            adapter_factory=partial(build_real_adapter, credential_store=experiment_credential_store),
+            max_selected_tasks=PUBLIC_DEMO_MAX_TASKS if public_demo else None,
         )
     else:
         experiment_store = experiment_service.store
@@ -269,6 +292,53 @@ def create_app(
             return HTTPException(status_code=422, detail={"code": "invalid_task_selection", "message": str(error)[:500]})
         return HTTPException(status_code=422, detail={"code": "invalid_experiment", "message": str(error)[:500]})
 
+    def validate_experiment_request(request: ExperimentRequest) -> ExperimentRequest:
+        if not public_demo:
+            return request
+        if len(request.models) != 1 or any(
+            item.provider != PUBLIC_DEMO_PROVIDER or item.model != PUBLIC_DEMO_MODEL
+            for item in request.models
+        ):
+            raise HTTPException(status_code=422, detail={
+                "code": "public_demo_model_limit",
+                "message": f"Public experiments support only {PUBLIC_DEMO_PROVIDER}:{PUBLIC_DEMO_MODEL}.",
+            })
+        if request.max_retries != 0 or request.max_concurrency != 1:
+            raise HTTPException(status_code=422, detail={
+                "code": "public_demo_execution_limit",
+                "message": "Public experiments require zero retries and concurrency of one.",
+            })
+        if (request.task_selection.max_tasks or 0) > PUBLIC_DEMO_MAX_TASKS:
+            raise HTTPException(status_code=422, detail={
+                "code": "public_demo_task_limit",
+                "message": f"Public experiments are limited to {PUBLIC_DEMO_MAX_TASKS} tasks.",
+            })
+        if request.max_spend_usd > PUBLIC_DEMO_MAX_SPEND_USD:
+            raise HTTPException(status_code=422, detail={
+                "code": "public_demo_budget_limit",
+                "message": f"Public experiment budgets cannot exceed ${PUBLIC_DEMO_MAX_SPEND_USD:.2f}.",
+            })
+        return request
+
+    def parse_experiment_request(payload: dict[str, Any]) -> ExperimentRequest:
+        # Public defaults are safer while explicitly larger client values are rejected.
+        if public_demo:
+            payload = dict(payload)
+            payload.setdefault("max_retries", 0)
+            payload.setdefault("max_concurrency", 1)
+            selection = payload.get("task_selection")
+            if selection is None:
+                selection = {"mode": "all"}
+            if isinstance(selection, dict):
+                selection = dict(selection)
+                selection.setdefault("max_tasks", PUBLIC_DEMO_MAX_TASKS)
+                payload["task_selection"] = selection
+        try:
+            parsed = ExperimentRequest.model_validate(payload)
+        except ValidationError:
+            raise
+        return validate_experiment_request(parsed)
+
     def require_local_settings_request(request: Request, *, require_origin: bool) -> None:
         peer = request.client.host if request.client else ""
         try:
@@ -301,22 +371,32 @@ def create_app(
 
     @app.get("/api/experiments/config")
     def experiment_config() -> dict[str, Any]:
-        return {
-            "providers": [
+        groq_available = bool(os.environ.get("GROQ_API_KEY", "").strip())
+        providers = (
+            [{"provider": PUBLIC_DEMO_PROVIDER, "models": [PUBLIC_DEMO_MODEL], "supports_image_input": True}]
+            if public_demo
+            else [
                 {"provider": provider, "models": sorted(models), "supports_image_input": True}
                 for provider, models in sorted(MODEL_CAPABILITIES.items())
-            ],
+            ]
+        )
+        return {
+            "providers": providers,
+            "public_demo": public_demo,
+            "provider_available": groq_available if public_demo else None,
+            "availability_message": None if groq_available or not public_demo else "Live model testing is unavailable because the server has no GROQ_API_KEY configured.",
             "request_defaults": {
                 "timeout_seconds": ExperimentRequest.model_fields["timeout_seconds"].default,
-                "max_retries": ExperimentRequest.model_fields["max_retries"].default,
-                "max_concurrency": ExperimentRequest.model_fields["max_concurrency"].default,
+                "max_retries": 0 if public_demo else ExperimentRequest.model_fields["max_retries"].default,
+                "max_concurrency": 1 if public_demo else ExperimentRequest.model_fields["max_concurrency"].default,
             },
             "request_schema_limits": {
-                "max_models": 8,
-                "max_concurrency": {"minimum": 1, "maximum": 16},
-                "max_spend_usd": {"minimum_exclusive": 0, "maximum": 1000},
+                "max_models": 1 if public_demo else 8,
+                "max_tasks": PUBLIC_DEMO_MAX_TASKS if public_demo else 2000,
+                "max_concurrency": {"minimum": 1, "maximum": 1 if public_demo else 16},
+                "max_spend_usd": {"minimum_exclusive": 0, "maximum": PUBLIC_DEMO_MAX_SPEND_USD if public_demo else 1000},
                 "timeout_seconds": {"minimum_exclusive": 0, "maximum": 300},
-                "max_retries": {"minimum": 0, "maximum": 5},
+                "max_retries": {"minimum": 0, "maximum": 0 if public_demo else 5},
             },
         }
 
@@ -371,7 +451,7 @@ def create_app(
         if not isinstance(payload, dict):
             raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request body must be a JSON object."})
         try:
-            estimate_request = ExperimentRequest.model_validate(payload)
+            estimate_request = parse_experiment_request(payload)
         except ValidationError as exc:
             safe_errors = [
                 {"loc": list(item.get("loc", ())), "msg": item.get("msg", "invalid value"), "type": item.get("type", "value_error")}
@@ -393,7 +473,7 @@ def create_app(
         if not isinstance(payload, dict):
             raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request body must be a JSON object."})
         try:
-            experiment_request = ExperimentRequest.model_validate(payload)
+            experiment_request = parse_experiment_request(payload)
         except ValidationError as exc:
             # Pydantic's raw errors can include the submitted input. Return only
             # structural validation details so an extra secret field is never echoed.

@@ -58,7 +58,7 @@ function initialPage(): PageId {
   const hashPage = window.location.hash.replace(/^#/, "");
   const candidate = (queryPage || hashPage || "overview") as PageId;
   return NAV_ITEMS.some((item) => item.id === candidate)
-    && !(PUBLIC_DEMO && (candidate === "model-testing" || candidate === "settings"))
+    && !(PUBLIC_DEMO && candidate === "settings")
     ? candidate
     : "overview";
 }
@@ -117,7 +117,7 @@ export default function App() {
 
   function navigate(next: string) {
     const valid = NAV_ITEMS.some((i) => i.id === next)
-      && !(PUBLIC_DEMO && (next === "model-testing" || next === "settings"))
+      && !(PUBLIC_DEMO && next === "settings")
       ? (next as PageId)
       : "overview";
     setPage(valid);
@@ -144,7 +144,7 @@ export default function App() {
           </div>
 
           <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-1">
-            {NAV_ITEMS.filter((item) => !(PUBLIC_DEMO && (item.id === "model-testing" || item.id === "settings"))).map((item) => {
+            {NAV_ITEMS.filter((item) => !(PUBLIC_DEMO && item.id === "settings")).map((item) => {
               const active = page === item.id;
               return (
                 <button
@@ -183,7 +183,7 @@ export default function App() {
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {PUBLIC_DEMO && (
           <div role="status" className="mb-6 p-3 rounded-md border border-accent/40 bg-accent-soft text-sm text-ink">
-            Public read-only demo: benchmark exploration and scoring are available; model experiments and provider settings are disabled.
+            Public demo: benchmark exploration and scoring are read-only. Groq model testing is available with server-managed credentials; provider settings stay private. Each run is limited to 6 tasks, 1 model, concurrency 1, no retries, and a $0.05 budget ceiling.
           </div>
         )}
         {error && (
@@ -221,7 +221,7 @@ export default function App() {
             {page === "pairs" && <MinimalPairsPage pairs={pairs} />}
             {page === "impact" && <DecisionImpactPage results={results} />}
             {page === "validation" && <ValidationPage validation={validation} />}
-            {!PUBLIC_DEMO && page === "model-testing" && <ModelTestingPage />}
+            {page === "model-testing" && <ModelTestingPage />}
             {!PUBLIC_DEMO && page === "settings" && <ProviderSettingsPage />}
             {page === "about" && <AboutPage />}
           </>

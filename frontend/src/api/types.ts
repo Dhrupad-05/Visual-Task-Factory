@@ -219,9 +219,13 @@ export interface ProviderConnectionTestResult {
 }
 export interface ExperimentConfig {
   providers: Array<{ provider: ExperimentProvider; models: string[]; supports_image_input: boolean }>;
+  public_demo?: boolean;
+  provider_available?: boolean | null;
+  availability_message?: string | null;
   request_defaults: { timeout_seconds: number; max_retries: number; max_concurrency: number };
   request_schema_limits: {
     max_models: number;
+    max_tasks?: number;
     max_concurrency: { minimum: number; maximum: number };
     max_spend_usd: { minimum_exclusive: number; maximum: number };
     timeout_seconds: { minimum_exclusive: number; maximum: number };
