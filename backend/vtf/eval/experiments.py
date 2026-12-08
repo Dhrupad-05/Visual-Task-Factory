@@ -105,7 +105,11 @@ class ExperimentService:
                 fields = {key: value for key, value in row.items() if key in Task.model_fields}
                 task = Task.model_validate(fields)
                 if not task.image_path.is_file():
-                    image_path = self.data_dir / "images" / task.image_path.name
+                    # Dataset exports may contain Windows paths even when the
+                    # service runs on Linux. Normalize separators before looking
+                    # up the image under this dataset's committed images folder.
+                    image_name = task.image_path.as_posix().replace("\\", "/").rsplit("/", 1)[-1]
+                    image_path = self.data_dir / "images" / image_name
                     if image_path.is_file():
                         task = task.model_copy(update={"image_path": image_path})
                 tasks.append(task)
@@ -138,6 +142,8 @@ class ExperimentService:
             raise ExperimentError(f"selected tasks exceed max_tasks ({self.max_selected_tasks})")
         if not selected:
             raise ExperimentError("task selection resolved to no tasks")
+        if any(not task.image_path.is_file() for task in selected):
+            raise ExperimentError("selected task images are unavailable")
         try:
             data_fingerprint = fingerprint_dataset(dataset_path)
             task_fingerprint = fingerprint_task_set(selected)

@@ -5,6 +5,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from vtf.api import REPO_ROOT, create_app
+from vtf.eval.adapters import ProviderResponse
+from vtf.eval.experiments import ExperimentService
+from vtf.eval.storage import ExperimentStore
 
 
 SAMPLE_DATA = REPO_ROOT / "data" / "sample"
@@ -77,6 +80,53 @@ def test_public_experiment_limits_are_enforced_server_side(monkeypatch, tmp_path
     assert all(response.status_code == 422 for response in responses)
     assert client.post("/api/experiments", json=_public_request(max_concurrency=2)).status_code == 422
     assert client.get("/api/experiments").status_code == 200
+
+
+def test_public_mode_uses_checked_in_sample_even_if_generated_data_dir_is_unavailable(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("VTF_PUBLIC_DEMO", "true")
+    monkeypatch.setenv("VTF_DATA_DIR", str(tmp_path / "missing-generated-dataset"))
+    client = TestClient(create_app(experiment_dir=tmp_path / "runs", frontend_dist=tmp_path / "dist"))
+
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["mode"] == "sample"
+    tasks = client.get("/api/tasks?limit=20").json()["items"]
+    assert len(tasks) == 6
+    estimate = client.post("/api/experiments/estimate", json=_public_request())
+    assert estimate.status_code == 200
+    assert estimate.json()["selected_task_count"] == 6
+
+
+def test_public_experiment_creation_accepts_valid_sample_request_without_external_call(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("VTF_PUBLIC_DEMO", "true")
+    monkeypatch.setenv("GROQ_API_KEY", "placeholder-server-key")
+
+    class NoNetworkGroqAdapter:
+        provider = "groq"
+        model = PUBLIC_MODEL["model"]
+
+        def ask_structured(self, image_path: Path, prompt: str) -> ProviderResponse:
+            return ProviderResponse("Answer: 0", self.provider, self.model)
+
+        def ask(self, image_path: Path, prompt: str) -> str:
+            return self.ask_structured(image_path, prompt).text
+
+    service = ExperimentService(
+        data_dir=SAMPLE_DATA,
+        store=ExperimentStore(tmp_path / "runs"),
+        adapter_factory=lambda _spec: (NoNetworkGroqAdapter(), PUBLIC_MODEL["model"], 0.0),
+        max_selected_tasks=6,
+    )
+    app = create_app(data_dir=SAMPLE_DATA, experiment_service=service, frontend_dist=tmp_path / "dist")
+
+    async def do_not_schedule(run_id, request):
+        return True
+
+    app.state.schedule_experiment = do_not_schedule
+    response = TestClient(app).post("/api/experiments", json=_public_request())
+    assert response.status_code == 202
+    assert len(response.json()["run"]["task_ids"]) == 6
+    assert response.json()["run"]["selected_models"] == [PUBLIC_MODEL]
 
 
 def test_public_demo_keeps_provider_settings_and_credentials_protected(monkeypatch, tmp_path: Path):

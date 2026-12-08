@@ -178,6 +178,11 @@ def create_app(
     )
 
     def get_dir() -> tuple[Path, str]:
+        if public_demo:
+            # Public deployments ship only the checked-in benchmark fixtures.
+            # Do not let an absent/misconfigured generated-data directory hide them.
+            sample_dir = REPO_ROOT / "data" / "sample"
+            return sample_dir, "sample"
         if data_dir is not None:
             return data_dir, "configured"
         return resolve_data_dir()
@@ -286,7 +291,7 @@ def create_app(
         message = str(error).lower()
         if "api key is not configured" in message:
             return HTTPException(status_code=503, detail={"code": "provider_configuration_unavailable", "message": "Required provider configuration is unavailable."})
-        if "dataset" in message or "task inputs are incomplete" in message:
+        if "dataset" in message or "images are unavailable" in message or "task inputs are incomplete" in message:
             return HTTPException(status_code=503, detail={"code": "dataset_unavailable", "message": "The selected generated dataset or task images are unavailable."})
         if any(term in message for term in ("unknown task ids", "task selection resolved", "exceed max_tasks")):
             return HTTPException(status_code=422, detail={"code": "invalid_task_selection", "message": str(error)[:500]})
